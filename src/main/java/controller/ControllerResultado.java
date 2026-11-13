@@ -46,6 +46,14 @@ public class ControllerResultado {
 		return new DataResultado().promedioEnergiaPlanta();
 	}
 
+	public int sumarEnergiaHoy(java.sql.Date fecha) {
+		return new DataResultado().sumarEnergiaHoy(fecha);
+	}
+
+	public java.util.List<java.util.Map<String, Object>> getEnergiaPorDia(java.sql.Date desde, java.sql.Date hasta) {
+		return new DataResultado().getEnergiaPorDia(desde, hasta);
+	}
+
 	public void Delete(int id) {
 		dr.Delete(id);
 	}

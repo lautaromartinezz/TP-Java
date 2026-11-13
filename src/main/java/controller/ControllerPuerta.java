@@ -31,6 +31,10 @@ public class ControllerPuerta {
 		return dp.Delete(id);
 	}
 
+	public int contarPuertasLibres() {
+		return dp.contarPuertasLibres();
+	}
+
 	public boolean esCompatible(int idMonster, int idPuerta) {
 		Puerta puerta = dp.GetOne(idPuerta);
 		Nino nino = puerta.getNino();

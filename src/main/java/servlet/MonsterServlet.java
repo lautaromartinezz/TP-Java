@@ -2,10 +2,12 @@ package servlet;
 
 import java.io.IOException;
 import java.util.LinkedList;
+import java.util.Set;
 
 import controller.ControllerMonster;
 import controller.ControllerRol;
 import controller.ControllerUsuario;
+import dto.MonsterRankingDTO;
 import entities.Monster;
 import entities.Usuario;
 import util.AppLogger;
@@ -18,6 +20,13 @@ import jakarta.servlet.http.HttpServletResponse;
 @WebServlet("/monster")
 public class MonsterServlet extends HttpServlet {
 	private static final long serialVersionUID = 1L;
+	private static final Set<String> SORT_OPTIONS = Set.of(
+		"energia_desc", "energia_asc",
+		"sustos_desc", "sustos_asc",
+		"promedio_desc", "promedio_asc",
+		"nombre_asc", "nombre_desc",
+		"legajo_asc", "legajo_desc"
+	);
 
 	public MonsterServlet() {
 		super();
@@ -27,6 +36,33 @@ public class MonsterServlet extends HttpServlet {
 		ControllerMonster cm = new ControllerMonster();
 		controller.ControllerMiedo cMiedo = new controller.ControllerMiedo();
 
+		String rankingParam = request.getParameter("ranking");
+		if (rankingParam != null) {
+			String sort = request.getParameter("sort");
+			if (sort == null || !SORT_OPTIONS.contains(sort)) {
+				sort = "energia_desc";
+			}
+			String desdeParam = request.getParameter("desde");
+			String hastaParam = request.getParameter("hasta");
+			java.sql.Date desde = ParseDate(desdeParam);
+			java.sql.Date hasta = ParseDate(hastaParam);
+
+			LinkedList<MonsterRankingDTO> ranking = cm.GetRanking(sort, desde, hasta);
+			int maxEnergia = 0;
+			for (MonsterRankingDTO m : ranking) {
+				if (m.getEnergiaTotal() > maxEnergia) {
+					maxEnergia = m.getEnergiaTotal();
+				}
+			}
+
+			request.setAttribute("monsters", ranking);
+			request.setAttribute("sort", sort);
+			request.setAttribute("desde", desde != null ? desde.toString() : "");
+			request.setAttribute("hasta", hasta != null ? hasta.toString() : "");
+			request.setAttribute("maxEnergia", maxEnergia);
+			request.getRequestDispatcher("/monster/ranking.jsp").forward(request, response);
+			return;
+		}
 		String newParam = request.getParameter("new");
 		if (newParam != null) {
 			String chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
@@ -39,12 +75,6 @@ public class MonsterServlet extends HttpServlet {
 			request.setAttribute("listaMiedos", cMiedo.GetAll());
 			request.setAttribute("roles", new ControllerRol().GetAll());
 			request.getRequestDispatcher("/monster/form.jsp").forward(request, response);
-			return;
-		}
-		String rankingParam = request.getParameter("ranking");
-		if (rankingParam != null) {
-			request.setAttribute("monsters", cm.GetRanking());
-			request.getRequestDispatcher("/monster/ranking.jsp").forward(request, response);
 			return;
 		}
 		Integer id = ParseId(request, response);
@@ -173,6 +203,18 @@ public class MonsterServlet extends HttpServlet {
 	private void InitResponse(HttpServletResponse response) {
 		response.setContentType("text/plain");
 		response.setCharacterEncoding("UTF-8");
+	}
+
+	private java.sql.Date ParseDate(String value) {
+		if (value == null || value.trim().isEmpty()) {
+			return null;
+		}
+		try {
+			return java.sql.Date.valueOf(value.trim());
+		} catch (IllegalArgumentException e) {
+			AppLogger.warn(MonsterServlet.class, "Fecha de ranking invalida: " + value);
+			return null;
+		}
 	}
 
 	private Integer ParseIdText(HttpServletRequest request, HttpServletResponse response) throws IOException {

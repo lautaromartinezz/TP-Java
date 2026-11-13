@@ -138,6 +138,31 @@ public class DataPuerta {
 		}
 	}
 
+	public int contarPuertasLibres() {
+		int total = 0;
+		PreparedStatement pstmt = null;
+		ResultSet rs = null;
+		try {
+			pstmt = DbConnector.getInstancia().getConn().prepareStatement(
+				"select count(*) as total from puerta p left join nino n on n.id_puerta = p.id where n.id is null");
+			rs = pstmt.executeQuery();
+			if (rs != null && rs.next()) {
+				total = rs.getInt("total");
+			}
+		} catch (SQLException e) {
+			AppLogger.error(DataPuerta.class, "Error de base de datos", e);
+		} finally {
+			try {
+				if (rs != null) rs.close();
+				if (pstmt != null) pstmt.close();
+				DbConnector.getInstancia().releaseConn();
+			} catch (SQLException e) {
+				AppLogger.error(DataPuerta.class, "Error al cerrar recurso JDBC", e);
+			}
+		}
+		return total;
+	}
+
 	public boolean ExistsNino(int idPuerta) {
 		PreparedStatement pstmt = null;
 		ResultSet rs = null;

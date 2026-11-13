@@ -207,7 +207,7 @@ public class DataPuertaAsignada {
 	    PreparedStatement stmt = null;
 	    ResultSet rs = null;
 	    try {
-	        String query = "SELECT pa.id AS idAsignacion, p.numero AS numeroPuerta, pu.nombre AS nombrePuesto, " +
+	        String query = "SELECT pa.id AS idAsignacion, p.id AS idPuerta, p.numero AS numeroPuerta, pu.nombre AS nombrePuesto, " +
 	                       "n.nombre AS nombreNino " +
 	                       "FROM puerta_asignada pa " +
 	                       "INNER JOIN puerta p ON pa.id_puerta = p.id " +
@@ -223,6 +223,7 @@ public class DataPuertaAsignada {
 	        while (rs.next()) {
 	            AsignacionMonstruoDTO dto = new AsignacionMonstruoDTO();
             dto.setIdAsignacion(rs.getInt("idAsignacion"));
+            dto.setIdPuerta(rs.getInt("idPuerta"));
             dto.setNumeroPuerta(rs.getString("numeroPuerta"));
             dto.setNombreNino(rs.getString("nombreNino"));
             dto.setNombrePuesto(rs.getString("nombrePuesto"));
@@ -236,6 +237,71 @@ public class DataPuertaAsignada {
 	    }
 	    return lista;
 	}
+	public int contarPuertasAsignadasHoy(java.sql.Date fecha) {
+		int total = 0;
+		PreparedStatement stmt = null;
+		ResultSet rs = null;
+		try {
+			String query = "SELECT COUNT(*) AS total FROM puerta_asignada pa "
+				+ "INNER JOIN puesto_asignado pas ON pa.id_puesto_asignado = pas.id "
+				+ "WHERE pas.fecha = ?";
+			stmt = DbConnector.getInstancia().getConn().prepareStatement(query);
+			stmt.setDate(1, fecha);
+			rs = stmt.executeQuery();
+			if (rs.next()) { total = rs.getInt("total"); }
+		} catch (SQLException e) {
+			AppLogger.error(DataPuertaAsignada.class, "Error de base de datos", e);
+		} finally {
+			try { if (rs != null) rs.close(); if (stmt != null) stmt.close(); DbConnector.getInstancia().releaseConn(); } catch (SQLException e) { AppLogger.warn(DataPuertaAsignada.class, "Error al cerrar recurso JDBC", e); }
+		}
+		return total;
+	}
+
+	public List<AsignacionMonstruoDTO> getUltimasAsignadasHoy(java.sql.Date fecha, int limite) {
+		List<AsignacionMonstruoDTO> lista = new ArrayList<>();
+		PreparedStatement stmt = null;
+		ResultSet rs = null;
+		try {
+			String query = "SELECT pa.id AS idAsignacion, p.numero AS numeroPuerta, "
+				+ "pu.nombre AS nombrePuesto, n.nombre AS nombreNino, m.nombre AS nombreMonstruo, "
+				+ "r.energia_generada, r.fecha "
+				+ "FROM puerta_asignada pa "
+				+ "INNER JOIN puerta p ON pa.id_puerta = p.id "
+				+ "LEFT JOIN nino n ON n.id_puerta = p.id "
+				+ "INNER JOIN puesto_asignado pas ON pa.id_puesto_asignado = pas.id "
+				+ "INNER JOIN puesto pu ON pas.id_puesto = pu.id "
+				+ "INNER JOIN monster m ON pas.id_monster = m.id "
+				+ "LEFT JOIN resultado r ON r.id_puerta_asignada = pa.id "
+				+ "WHERE pas.fecha = ? "
+				+ "ORDER BY pa.id DESC LIMIT ?";
+			stmt = DbConnector.getInstancia().getConn().prepareStatement(query);
+			stmt.setDate(1, fecha);
+			stmt.setInt(2, limite);
+			rs = stmt.executeQuery();
+			while (rs.next()) {
+				AsignacionMonstruoDTO dto = new AsignacionMonstruoDTO();
+				dto.setIdAsignacion(rs.getInt("idAsignacion"));
+				dto.setNumeroPuerta(rs.getString("numeroPuerta"));
+				dto.setNombrePuesto(rs.getString("nombrePuesto"));
+				dto.setNombreNino(rs.getString("nombreNino"));
+				dto.setNombreMonstruo(rs.getString("nombreMonstruo"));
+				if (rs.getObject("energia_generada") != null) {
+					dto.setEnergiaGenerada(rs.getInt("energia_generada"));
+					dto.setFecha(rs.getTimestamp("fecha"));
+					dto.setEstado("Completado");
+				} else {
+					dto.setEstado("Pendiente");
+				}
+				lista.add(dto);
+			}
+		} catch (SQLException e) {
+			AppLogger.error(DataPuertaAsignada.class, "Error de base de datos", e);
+		} finally {
+			try { if (rs != null) rs.close(); if (stmt != null) stmt.close(); DbConnector.getInstancia().releaseConn(); } catch (SQLException e) { AppLogger.warn(DataPuertaAsignada.class, "Error al cerrar recurso JDBC", e); }
+		}
+		return lista;
+	}
+
 	public LinkedList<PuertaAsignada> GetByPuestoAsignado(int idPuestoAsignado) {
 		PreparedStatement pstmt=null;
 		ResultSet rs=null;

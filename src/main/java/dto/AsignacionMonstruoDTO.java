@@ -2,15 +2,24 @@ package dto;
 
 public class AsignacionMonstruoDTO {
     private int idAsignacion;
+    private int idPuerta;
     private String numeroPuerta;
     private String nombreNino; 
     private String nombrePuesto;
+    private String nombreMonstruo;
+    private Boolean compatible;
     private Integer energiaGenerada; 
     private String estado; 
     private java.sql.Timestamp fecha;
 
     public int getIdAsignacion() { return idAsignacion; }
     public void setIdAsignacion(int idAsignacion) { this.idAsignacion = idAsignacion; }
+
+    public int getIdPuerta() { return idPuerta; }
+    public void setIdPuerta(int idPuerta) { this.idPuerta = idPuerta; }
+
+    public Boolean getCompatible() { return compatible; }
+    public void setCompatible(Boolean compatible) { this.compatible = compatible; }
     public java.sql.Timestamp getFecha() { return fecha; }
     public void setFecha(java.sql.Timestamp fecha) { this.fecha = fecha; }
 
@@ -22,6 +31,9 @@ public class AsignacionMonstruoDTO {
 
     public String getNombrePuesto() { return nombrePuesto; }
     public void setNombrePuesto(String nombrePuesto) { this.nombrePuesto = nombrePuesto; }
+
+    public String getNombreMonstruo() { return nombreMonstruo; }
+    public void setNombreMonstruo(String nombreMonstruo) { this.nombreMonstruo = nombreMonstruo; }
 
     public Integer getEnergiaGenerada() { return energiaGenerada; }
     public void setEnergiaGenerada(Integer energiaGenerada) { this.energiaGenerada = energiaGenerada; }

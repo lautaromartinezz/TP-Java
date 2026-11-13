@@ -6,6 +6,7 @@ import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.LinkedList;
 
+import dto.MonsterRankingDTO;
 import entities.Miedo;
 import entities.Monster;
 import entities.Rol;
@@ -79,6 +80,82 @@ public class DataMonster {
 			}
 		}
 		return mons;
+	}
+
+	public LinkedList<MonsterRankingDTO> GetRanking(String orderBy, java.sql.Date desde, java.sql.Date hasta) {
+		PreparedStatement pstmt = null;
+		ResultSet rs = null;
+		LinkedList<MonsterRankingDTO> ranking = new LinkedList<>();
+		try {
+			StringBuilder sql = new StringBuilder(
+				"select m.id, m.nombre, m.legajo, r.nombre as rol_nombre, "
+				+ "coalesce(sum(res.energia_generada), 0) as energia_total, "
+				+ "count(res.id) as cantidad_sustos, "
+				+ "coalesce(avg(res.energia_generada), 0) as promedio_energia "
+				+ "from monster m "
+				+ "left join usuario u on u.id_monster = m.id "
+				+ "left join rol r on r.id = u.id_rol "
+				+ "left join puesto_asignado pa on pa.id_monster = m.id "
+				+ "left join puerta_asignada da on da.id_puesto_asignado = pa.id "
+				+ "left join resultado res on res.id_puerta_asignada = da.id ");
+			if (desde != null) {
+				sql.append("and res.fecha >= ? ");
+			}
+			if (hasta != null) {
+				sql.append("and res.fecha < ? ");
+			}
+			sql.append("group by m.id, m.nombre, m.legajo, r.nombre ");
+			sql.append("order by ").append(ordenRanking(orderBy));
+
+			pstmt = DbConnector.getInstancia().getConn().prepareStatement(sql.toString());
+			int indice = 1;
+			if (desde != null) {
+				pstmt.setDate(indice++, desde);
+			}
+			if (hasta != null) {
+				pstmt.setDate(indice++, java.sql.Date.valueOf(hasta.toLocalDate().plusDays(1)));
+			}
+			rs = pstmt.executeQuery();
+			while (rs != null && rs.next()) {
+				MonsterRankingDTO dto = new MonsterRankingDTO();
+				dto.setId(rs.getInt("id"));
+				dto.setNombre(rs.getString("nombre"));
+				dto.setLegajo(rs.getInt("legajo"));
+				dto.setRolNombre(rs.getString("rol_nombre"));
+				dto.setEnergiaTotal(rs.getInt("energia_total"));
+				dto.setCantidadSustos(rs.getInt("cantidad_sustos"));
+				dto.setPromedioEnergia(rs.getDouble("promedio_energia"));
+				ranking.add(dto);
+			}
+		} catch (SQLException e) {
+			AppLogger.error(DataMonster.class, "Error de base de datos", e);
+		} finally {
+			try {
+				if (rs != null) rs.close();
+				if (pstmt != null) pstmt.close();
+				DbConnector.getInstancia().releaseConn();
+			} catch (SQLException e) {
+				AppLogger.error(DataMonster.class, "Error al cerrar recurso JDBC", e);
+			}
+		}
+		return ranking;
+	}
+
+	private String ordenRanking(String orderBy) {
+		if (orderBy == null) { return "energia_total desc, m.nombre asc"; }
+		switch (orderBy) {
+			case "energia_asc": return "energia_total asc, m.nombre asc";
+			case "sustos_desc": return "cantidad_sustos desc, m.nombre asc";
+			case "sustos_asc": return "cantidad_sustos asc, m.nombre asc";
+			case "promedio_desc": return "promedio_energia desc, m.nombre asc";
+			case "promedio_asc": return "promedio_energia asc, m.nombre asc";
+			case "nombre_asc": return "m.nombre asc";
+			case "nombre_desc": return "m.nombre desc";
+			case "legajo_asc": return "m.legajo asc";
+			case "legajo_desc": return "m.legajo desc";
+			case "energia_desc":
+			default: return "energia_total desc, m.nombre asc";
+		}
 	}
 
 	public Monster GetOne(int id) {

@@ -21,6 +21,14 @@ public class ControllerPuertaAsignada {
 	public List<AsignacionMonstruoDTO> getTop3Pendientes(int idMonster) {
 	    return new DataPuertaAsignada().getTop3Pendientes(idMonster);
 	}
+
+	public int contarPuertasAsignadasHoy(java.sql.Date fecha) {
+		return new DataPuertaAsignada().contarPuertasAsignadasHoy(fecha);
+	}
+
+	public List<AsignacionMonstruoDTO> getUltimasAsignadasHoy(java.sql.Date fecha, int limite) {
+		return new DataPuertaAsignada().getUltimasAsignadasHoy(fecha, limite);
+	}
 	public LinkedList<PuertaAsignada> GetByPuestoAsignado(int idPuestoAsignado){
 		return dda.GetByPuestoAsignado(idPuestoAsignado);
 	}

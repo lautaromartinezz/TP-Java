@@ -72,7 +72,9 @@ public class AuthFilter implements Filter {
                 if (path.equals("/dashboard")
                         || path.equals("/asignacion")
                         || path.startsWith("/puesto-asignado")
-                        || path.startsWith("/puerta-asignada")) {
+                        || path.startsWith("/puerta-asignada")
+                        || (path.equals("/monster") && "GET".equalsIgnoreCase(request.getMethod())
+                            && query != null && query.contains("ranking=true"))) {
                     chain.doFilter(request, response);
                     return;
                 }
@@ -82,7 +84,8 @@ public class AuthFilter implements Filter {
             if ("monstruo".equals(rol)) {
                 if (path.equals("/dashboard")
                         || path.startsWith("/resultado")
-                        || (path.equals("/monster") && query != null && query.contains("ranking=true"))) {
+                        || (path.equals("/monster") && "GET".equalsIgnoreCase(request.getMethod())
+                            && query != null && query.contains("ranking=true"))) {
                     chain.doFilter(request, response);
                     return;
                 }

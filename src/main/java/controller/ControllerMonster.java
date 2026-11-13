@@ -3,6 +3,7 @@ package controller;
 import java.util.LinkedList;
 
 import data.DataMonster;
+import dto.MonsterRankingDTO;
 import entities.Miedo;
 import entities.Monster;
 
@@ -15,6 +16,10 @@ public class ControllerMonster {
 
 	public LinkedList<Monster> GetRanking() {
 		return dm.GetRanking();
+	}
+
+	public LinkedList<MonsterRankingDTO> GetRanking(String orderBy, java.sql.Date desde, java.sql.Date hasta) {
+		return dm.GetRanking(orderBy, desde, hasta);
 	}
 
 	public Monster GetOne(int id) {

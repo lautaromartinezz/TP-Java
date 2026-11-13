@@ -14,6 +14,6 @@ public class LogoutServlet extends HttpServlet {
         cookie.setPath("/");
         response.addCookie(cookie);
         AppLogger.info(LogoutServlet.class, "Sesión cerrada por el usuario");
-        response.sendRedirect("login.jsp");
+        response.sendRedirect(request.getContextPath() + "/login.jsp");
     }
 }

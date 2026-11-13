@@ -2,12 +2,80 @@
   'use strict';
 
   var toastContainer = null;
+  var barraCarga = null;
+  var formularioPendiente = null;
+  var botonPendiente = null;
   var ICONOS = {
     success: 'check-circle',
     error: 'alert-circle',
     warning: 'alert-triangle',
     info: 'info'
   };
+
+  function asegurarBarraCarga() {
+    if (barraCarga && document.body.contains(barraCarga)) {
+      return barraCarga;
+    }
+    barraCarga = document.getElementById('ui-loading-bar');
+    if (!barraCarga) {
+      barraCarga = document.createElement('div');
+      barraCarga.id = 'ui-loading-bar';
+      barraCarga.className = 'loading-bar';
+      barraCarga.setAttribute('aria-hidden', 'true');
+      barraCarga.innerHTML = '<span class="loading-bar-fill"></span>';
+      document.body.appendChild(barraCarga);
+    }
+    return barraCarga;
+  }
+
+  function mostrarBarraCarga() {
+    var barra = asegurarBarraCarga();
+    barra.classList.add('active');
+    barra.setAttribute('aria-hidden', 'false');
+  }
+
+  function ocultarBarraCarga() {
+    if (!barraCarga) { return; }
+    barraCarga.classList.remove('active');
+    barraCarga.setAttribute('aria-hidden', 'true');
+  }
+
+  function setLoading(boton, cargando, texto) {
+    if (!boton) { return; }
+
+    if (cargando) {
+      if (!boton.hasAttribute('data-original-html')) {
+        boton.setAttribute('data-original-html', boton.innerHTML);
+      }
+      boton.classList.add('is-loading');
+      boton.disabled = true;
+      boton.setAttribute('aria-busy', 'true');
+      var etiqueta = texto || boton.getAttribute('data-loading-text') || 'Procesando...';
+      boton.innerHTML = '<span class="spinner spinner-sm" aria-hidden="true"></span><span>' + etiqueta + '</span>';
+      return;
+    }
+
+    boton.classList.remove('is-loading');
+    boton.disabled = false;
+    boton.removeAttribute('aria-busy');
+    var original = boton.getAttribute('data-original-html');
+    if (original != null) {
+      boton.innerHTML = original;
+      boton.removeAttribute('data-original-html');
+      if (typeof lucide !== 'undefined') { lucide.createIcons(); }
+    }
+  }
+
+  function setFormLoading(formulario, cargando, texto) {
+    if (!formulario) { return; }
+    var boton = formulario.querySelector('button[type="submit"], button:not([type])');
+    setLoading(boton, cargando, texto);
+    if (cargando) {
+      formulario.setAttribute('aria-busy', 'true');
+    } else {
+      formulario.removeAttribute('aria-busy');
+    }
+  }
 
   function asegurarContenedorToast() {
     if (toastContainer && document.body.contains(toastContainer)) {
@@ -64,9 +132,16 @@
     cerrar.innerHTML = '&times;';
     cerrar.addEventListener('click', function () { cerrarToast(toast); });
 
+    var progreso = document.createElement('div');
+    progreso.className = 'toast-progress';
+    if (duracion > 0) {
+      progreso.style.animationDuration = duracion + 'ms';
+    }
+
     toast.appendChild(icono);
     toast.appendChild(texto);
     toast.appendChild(cerrar);
+    if (duracion > 0) { toast.appendChild(progreso); }
     contenedor.appendChild(toast);
 
     if (typeof lucide !== 'undefined') { lucide.createIcons(); }
@@ -232,13 +307,125 @@
     btnCancelar.focus();
   }
 
+  function esEnlaceNavegable(anchor) {
+    if (!anchor || anchor.target === '_blank' || anchor.hasAttribute('download')) { return false; }
+    var href = anchor.getAttribute('href');
+    if (!href || href.charAt(0) === '#' || /^(javascript|mailto|tel):/i.test(href)) { return false; }
+    var destino;
+    try {
+      destino = new URL(anchor.href, window.location.href);
+    } catch (e) {
+      return false;
+    }
+    return destino.origin === window.location.origin;
+  }
+
+  document.addEventListener('DOMContentLoaded', function () {
+    var toggle = document.getElementById('nav-toggle');
+    var lista = document.getElementById('app-nav-list');
+
+    function cerrarMenu() {
+      if (!toggle || !lista) { return; }
+      lista.classList.remove('open');
+      toggle.classList.remove('is-open');
+      toggle.setAttribute('aria-expanded', 'false');
+      toggle.setAttribute('aria-label', 'Abrir menú de navegación');
+      toggle.innerHTML = '<i data-lucide="menu" class="icon-md" aria-hidden="true"></i>';
+      if (typeof lucide !== 'undefined') { lucide.createIcons(); }
+    }
+
+    if (toggle && lista) {
+      toggle.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var abierto = lista.classList.toggle('open');
+        toggle.classList.toggle('is-open', abierto);
+        toggle.setAttribute('aria-expanded', abierto ? 'true' : 'false');
+        toggle.setAttribute('aria-label', abierto ? 'Cerrar menú de navegación' : 'Abrir menú de navegación');
+        toggle.innerHTML = '<i data-lucide="' + (abierto ? 'x' : 'menu') + '" class="icon-md" aria-hidden="true"></i>';
+        if (typeof lucide !== 'undefined') { lucide.createIcons(); }
+      });
+
+      lista.addEventListener('click', function (e) {
+        if (e.target.closest && e.target.closest('a')) { cerrarMenu(); }
+      });
+
+      document.addEventListener('click', function (e) {
+        if (!toggle.contains(e.target) && !lista.contains(e.target)) { cerrarMenu(); }
+      });
+    }
+
+    document.addEventListener('click', function (e) {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) { return; }
+      var anchor = e.target.closest ? e.target.closest('a') : null;
+      if (!esEnlaceNavegable(anchor)) { return; }
+      mostrarBarraCarga();
+    }, true);
+
+    document.addEventListener('submit', function (e) {
+      var formulario = e.target;
+      if (!formulario || formulario.tagName !== 'FORM' || formulario.hasAttribute('data-no-loading')) { return; }
+      mostrarBarraCarga();
+      formularioPendiente = formulario;
+      botonPendiente = formulario.querySelector('button[type="submit"], button:not([type])');
+      var evento = e;
+      setTimeout(function () {
+        if (formularioPendiente !== formulario) { return; }
+        if (!evento.defaultPrevented) {
+          setLoading(botonPendiente, true, botonPendiente && botonPendiente.getAttribute('data-loading-text'));
+        } else {
+          formularioPendiente = null;
+          botonPendiente = null;
+        }
+      }, 0);
+    }, true);
+
+    if (typeof window.fetch === 'function') {
+      var fetchNativo = window.fetch.bind(window);
+      window.fetch = function () {
+        var formulario = formularioPendiente;
+        var boton = botonPendiente;
+        formularioPendiente = null;
+        botonPendiente = null;
+
+        if (formulario && boton && !boton.classList.contains('is-loading')) {
+          setLoading(boton, true, boton.getAttribute('data-loading-text'));
+        }
+
+        mostrarBarraCarga();
+        var promesa = fetchNativo.apply(null, arguments);
+        promesa.then(function (respuesta) {
+          ocultarBarraCarga();
+          if (!respuesta.ok && !respuesta.redirected && formulario) {
+            setFormLoading(formulario, false);
+          }
+        }, function () {
+          ocultarBarraCarga();
+          if (formulario) { setFormLoading(formulario, false); }
+        });
+        return promesa;
+      };
+    }
+
+    window.addEventListener('pageshow', function () {
+      ocultarBarraCarga();
+      formularioPendiente = null;
+      botonPendiente = null;
+    });
+
+    window.addEventListener('load', ocultarBarraCarga);
+  });
+
   window.UI = {
     mostrarToast: mostrarToast,
     mostrarExito: mostrarExito,
     mostrarError: mostrarError,
     mostrarAdvertencia: mostrarAdvertencia,
     mostrarInfo: mostrarInfo,
-    mostrarConfirmacion: mostrarConfirmacion
+    mostrarConfirmacion: mostrarConfirmacion,
+    showLoading: mostrarBarraCarga,
+    hideLoading: ocultarBarraCarga,
+    setLoading: setLoading,
+    setFormLoading: setFormLoading
   };
 
   window.mostrarToast = mostrarToast;

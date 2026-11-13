@@ -529,11 +529,6 @@
 		if (formPlanta) {
 			formPlanta.addEventListener('submit', function (evento) {
 				evento.preventDefault();
-				var btn = document.getElementById('btn-confirmar');
-				if (btn) {
-					btn.disabled = true;
-					btn.innerHTML = 'Guardando...';
-				}
 
 				fetch(formPlanta.action, {
 					method: 'POST',

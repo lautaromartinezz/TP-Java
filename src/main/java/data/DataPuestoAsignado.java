@@ -155,6 +155,63 @@ public class DataPuestoAsignado {
 			}
 		}
 	}
+	public int contarAsignacionesHoy(java.sql.Date fecha) {
+		int total = 0;
+		PreparedStatement stmt = null;
+		ResultSet rs = null;
+		try {
+			stmt = DbConnector.getInstancia().getConn().prepareStatement(
+				"SELECT COUNT(*) AS total FROM puesto_asignado WHERE fecha = ?");
+			stmt.setDate(1, fecha);
+			rs = stmt.executeQuery();
+			if (rs.next()) { total = rs.getInt("total"); }
+		} catch (SQLException e) {
+			AppLogger.error(DataPuestoAsignado.class, "Error de base de datos", e);
+		} finally {
+			try { if (rs != null) rs.close(); if (stmt != null) stmt.close(); DbConnector.getInstancia().releaseConn(); } catch (SQLException e) { AppLogger.warn(DataPuestoAsignado.class, "Error al cerrar recurso JDBC", e); }
+		}
+		return total;
+	}
+
+	public int contarMonstruosAsignadosHoy(java.sql.Date fecha) {
+		int total = 0;
+		PreparedStatement stmt = null;
+		ResultSet rs = null;
+		try {
+			stmt = DbConnector.getInstancia().getConn().prepareStatement(
+				"SELECT COUNT(DISTINCT id_monster) AS total FROM puesto_asignado WHERE fecha = ?");
+			stmt.setDate(1, fecha);
+			rs = stmt.executeQuery();
+			if (rs.next()) { total = rs.getInt("total"); }
+		} catch (SQLException e) {
+			AppLogger.error(DataPuestoAsignado.class, "Error de base de datos", e);
+		} finally {
+			try { if (rs != null) rs.close(); if (stmt != null) stmt.close(); DbConnector.getInstancia().releaseConn(); } catch (SQLException e) { AppLogger.warn(DataPuestoAsignado.class, "Error al cerrar recurso JDBC", e); }
+		}
+		return total;
+	}
+
+	public LinkedList<PuestoAsignado> getAsignacionesHoy(java.sql.Date fecha, int limite) {
+		PreparedStatement stmt = null;
+		ResultSet rs = null;
+		LinkedList<PuestoAsignado> asignaciones = new LinkedList<>();
+		try {
+			stmt = DbConnector.getInstancia().getConn().prepareStatement(
+				SELECT_BASE + "where pa.fecha = ? order by p.nombre asc limit ?");
+			stmt.setDate(1, fecha);
+			stmt.setInt(2, limite);
+			rs = stmt.executeQuery();
+			while (rs != null && rs.next()) {
+				asignaciones.add(Map(rs));
+			}
+		} catch (SQLException e) {
+			AppLogger.error(DataPuestoAsignado.class, "Error de base de datos", e);
+		} finally {
+			try { if (rs != null) rs.close(); if (stmt != null) stmt.close(); DbConnector.getInstancia().releaseConn(); } catch (SQLException e) { AppLogger.warn(DataPuestoAsignado.class, "Error al cerrar recurso JDBC", e); }
+		}
+		return asignaciones;
+	}
+
 	public java.util.HashMap<Integer, Integer> getMonstruosDelDia(java.sql.Date fecha) {
 		java.util.HashMap<Integer, Integer> mapa = new java.util.HashMap<>();
 		java.sql.PreparedStatement pstmt = null;

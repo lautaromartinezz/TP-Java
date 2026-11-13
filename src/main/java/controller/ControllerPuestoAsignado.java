@@ -43,4 +43,16 @@ public class ControllerPuestoAsignado {
 	public java.util.HashMap<Integer, java.util.LinkedList<entities.Puerta>> getPuertasDelDia(java.sql.Date fecha) {
 		return dpa.getPuertasDelDia(fecha);
 	}
+
+	public int contarAsignacionesHoy(java.sql.Date fecha) {
+		return dpa.contarAsignacionesHoy(fecha);
+	}
+
+	public int contarMonstruosAsignadosHoy(java.sql.Date fecha) {
+		return dpa.contarMonstruosAsignadosHoy(fecha);
+	}
+
+	public java.util.LinkedList<PuestoAsignado> getAsignacionesHoy(java.sql.Date fecha, int limite) {
+		return dpa.getAsignacionesHoy(fecha, limite);
+	}
 }

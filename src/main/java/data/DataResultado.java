@@ -272,6 +272,50 @@ public class DataResultado {
 		return promedio;
 	}
 
+	public int sumarEnergiaHoy(java.sql.Date fecha) {
+		int total = 0;
+		PreparedStatement stmt = null;
+		ResultSet rs = null;
+		try {
+			String query = "SELECT COALESCE(SUM(energia_generada), 0) AS total FROM resultado WHERE DATE(fecha) = ?";
+			stmt = DbConnector.getInstancia().getConn().prepareStatement(query);
+			stmt.setDate(1, fecha);
+			rs = stmt.executeQuery();
+			if (rs.next()) { total = rs.getInt("total"); }
+		} catch (SQLException e) {
+			AppLogger.error(DataResultado.class, "Error de base de datos", e);
+		} finally {
+			try { if (rs != null) rs.close(); if (stmt != null) stmt.close(); DbConnector.getInstancia().releaseConn(); } catch (SQLException e) { AppLogger.warn(DataResultado.class, "Error al cerrar recurso JDBC", e); }
+		}
+		return total;
+	}
+
+	public List<java.util.Map<String, Object>> getEnergiaPorDia(java.sql.Date desde, java.sql.Date hasta) {
+		List<java.util.Map<String, Object>> lista = new ArrayList<>();
+		PreparedStatement stmt = null;
+		ResultSet rs = null;
+		try {
+			String query = "SELECT DATE(fecha) AS dia, COALESCE(SUM(energia_generada), 0) AS total "
+				+ "FROM resultado WHERE DATE(fecha) BETWEEN ? AND ? "
+				+ "GROUP BY DATE(fecha) ORDER BY dia ASC";
+			stmt = DbConnector.getInstancia().getConn().prepareStatement(query);
+			stmt.setDate(1, desde);
+			stmt.setDate(2, hasta);
+			rs = stmt.executeQuery();
+			while (rs.next()) {
+				java.util.Map<String, Object> fila = new java.util.LinkedHashMap<>();
+				fila.put("fecha", rs.getString("dia"));
+				fila.put("total", rs.getInt("total"));
+				lista.add(fila);
+			}
+		} catch (SQLException e) {
+			AppLogger.error(DataResultado.class, "Error de base de datos", e);
+		} finally {
+			try { if (rs != null) rs.close(); if (stmt != null) stmt.close(); DbConnector.getInstancia().releaseConn(); } catch (SQLException e) { AppLogger.warn(DataResultado.class, "Error al cerrar recurso JDBC", e); }
+		}
+		return lista;
+	}
+
 	public void Add(Resultado r) {
 		PreparedStatement pstmt = null;
 		try {
