@@ -1,6 +1,7 @@
 package data;
 
 import entities.Miedo;
+import util.AppLogger;
 import java.sql.*;
 import java.util.LinkedList;
 
@@ -21,9 +22,9 @@ public class DataMiedo {
                 m.setId(keyResultSet.getInt(1));
             }
         } catch (SQLException e) {
-            e.printStackTrace();
+            AppLogger.error(DataMiedo.class, "Error de base de datos", e);
         } finally {
-            try { if(keyResultSet!=null) keyResultSet.close(); if(stmt!=null) stmt.close(); DbConnector.getInstancia().releaseConn(); } catch (SQLException e) { e.printStackTrace(); }
+            try { if(keyResultSet!=null) keyResultSet.close(); if(stmt!=null) stmt.close(); DbConnector.getInstancia().releaseConn(); } catch (SQLException e) { AppLogger.error(DataMiedo.class, "Error de base de datos", e); }
         }
     }
 
@@ -43,9 +44,9 @@ public class DataMiedo {
                 miedos.add(m);
             }
         } catch (SQLException e) {
-            e.printStackTrace();
+            AppLogger.error(DataMiedo.class, "Error de base de datos", e);
         } finally {
-            try { if(rs!=null) rs.close(); if(stmt!=null) stmt.close(); DbConnector.getInstancia().releaseConn(); } catch (SQLException e) { e.printStackTrace(); }
+            try { if(rs!=null) rs.close(); if(stmt!=null) stmt.close(); DbConnector.getInstancia().releaseConn(); } catch (SQLException e) { AppLogger.error(DataMiedo.class, "Error de base de datos", e); }
         }
         return miedos;
     }
@@ -65,9 +66,9 @@ public class DataMiedo {
                 m.setNombre(rs.getString("nombre"));
             }
         } catch (SQLException e) {
-            e.printStackTrace();
+            AppLogger.error(DataMiedo.class, "Error de base de datos", e);
         } finally {
-            try { if(rs!=null) rs.close(); if(stmt!=null) stmt.close(); DbConnector.getInstancia().releaseConn(); } catch (SQLException e) { e.printStackTrace(); }
+            try { if(rs!=null) rs.close(); if(stmt!=null) stmt.close(); DbConnector.getInstancia().releaseConn(); } catch (SQLException e) { AppLogger.error(DataMiedo.class, "Error de base de datos", e); }
         }
         return m;
     }
@@ -83,23 +84,35 @@ public class DataMiedo {
             
             stmt.executeUpdate();
         } catch (SQLException e) {
-            e.printStackTrace();
+            AppLogger.error(DataMiedo.class, "Error de base de datos", e);
         } finally {
-            try { if(stmt!=null) stmt.close(); DbConnector.getInstancia().releaseConn(); } catch (SQLException e) { e.printStackTrace(); }
+            try { if(stmt!=null) stmt.close(); DbConnector.getInstancia().releaseConn(); } catch (SQLException e) { AppLogger.error(DataMiedo.class, "Error de base de datos", e); }
         }
     }
 
     public void Delete(int id) {
-        PreparedStatement stmt = null;
+        PreparedStatement stmtRelMonster = null;
+        PreparedStatement stmtRelNino = null;
+        PreparedStatement stmtMiedo = null;
         try {
+            String qMonster = "DELETE FROM monster_miedo WHERE id_miedo=?";
+            stmtRelMonster = DbConnector.getInstancia().getConn().prepareStatement(qMonster);
+            stmtRelMonster.setInt(1, id);
+            stmtRelMonster.executeUpdate();
+
+            String qNino = "DELETE FROM nino_miedo WHERE id_miedo=?";
+            stmtRelNino = DbConnector.getInstancia().getConn().prepareStatement(qNino);
+            stmtRelNino.setInt(1, id);
+            stmtRelNino.executeUpdate();
+
             String query = "DELETE FROM miedo WHERE id=?";
-            stmt = DbConnector.getInstancia().getConn().prepareStatement(query);
-            stmt.setInt(1, id);
-            stmt.executeUpdate();
+            stmtMiedo = DbConnector.getInstancia().getConn().prepareStatement(query);
+            stmtMiedo.setInt(1, id);
+            stmtMiedo.executeUpdate();
         } catch (SQLException e) {
-            e.printStackTrace();
+            AppLogger.error(DataMiedo.class, "Error de base de datos", e);
         } finally {
-            try { if(stmt!=null) stmt.close(); DbConnector.getInstancia().releaseConn(); } catch (SQLException e) { e.printStackTrace(); }
+            try { if(stmtRelMonster!=null) stmtRelMonster.close(); if(stmtRelNino!=null) stmtRelNino.close(); if(stmtMiedo!=null) stmtMiedo.close(); DbConnector.getInstancia().releaseConn(); } catch (SQLException e) { AppLogger.error(DataMiedo.class, "Error de base de datos", e); }
         }
     }
 }

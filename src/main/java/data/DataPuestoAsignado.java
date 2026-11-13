@@ -5,6 +5,7 @@ import java.util.LinkedList;
 import entities.Monster;
 import entities.Puesto;
 import entities.PuestoAsignado;
+import util.AppLogger;
 
 import java.sql.*;
 
@@ -52,7 +53,7 @@ public class DataPuestoAsignado {
 			}
 			
 		}catch (SQLException e) {
-			e.printStackTrace();
+			AppLogger.error(DataPuestoAsignado.class, "Error de base de datos", e);
 			
 		} finally {
 			try {
@@ -60,7 +61,7 @@ public class DataPuestoAsignado {
 				if(stmt!=null) {stmt.close();}
 				DbConnector.getInstancia().releaseConn();
 			} catch (SQLException e) {
-				e.printStackTrace();
+				AppLogger.error(DataPuestoAsignado.class, "Error de base de datos", e);
 			}
 		}
 		return asignaciones;
@@ -82,7 +83,7 @@ public class DataPuestoAsignado {
 			}
 			
 		}catch (SQLException e) {
-			e.printStackTrace();
+			AppLogger.error(DataPuestoAsignado.class, "Error de base de datos", e);
 			
 		} finally {
 			try {
@@ -90,7 +91,7 @@ public class DataPuestoAsignado {
 				if(pstmt!=null) {pstmt.close();}
 				DbConnector.getInstancia().releaseConn();
 			} catch (SQLException e) {
-				e.printStackTrace();
+				AppLogger.error(DataPuestoAsignado.class, "Error de base de datos", e);
 			}
 		}
 		return asignacion;
@@ -113,7 +114,7 @@ public class DataPuestoAsignado {
 			}
 			
 		}catch (SQLException e) {
-			e.printStackTrace();
+			AppLogger.error(DataPuestoAsignado.class, "Error de base de datos", e);
 			
 		} finally {
 			try {
@@ -121,7 +122,7 @@ public class DataPuestoAsignado {
 				if(pstmt!=null) {pstmt.close();}
 				DbConnector.getInstancia().releaseConn();
 			} catch (SQLException e) {
-				e.printStackTrace();
+				AppLogger.error(DataPuestoAsignado.class, "Error de base de datos", e);
 			}
 		}
 		return exists;
@@ -143,14 +144,14 @@ public class DataPuestoAsignado {
 			}
 			
 		}catch (SQLException e) {
-			e.printStackTrace();
+			AppLogger.error(DataPuestoAsignado.class, "Error de base de datos", e);
 			
 		} finally {
 			try {
 				if(pstmt!=null) {pstmt.close();}
 				DbConnector.getInstancia().releaseConn();
 			} catch (SQLException e) {
-				e.printStackTrace();
+				AppLogger.error(DataPuestoAsignado.class, "Error de base de datos", e);
 			}
 		}
 	}
@@ -166,8 +167,8 @@ public class DataPuestoAsignado {
 			while (rs.next()) {
 				mapa.put(rs.getInt("id_puesto"), rs.getInt("id_monster"));
 			}
-		} catch (java.sql.SQLException e) { e.printStackTrace(); } 
-		finally { try { if(rs!=null) rs.close(); if(pstmt!=null) pstmt.close(); DbConnector.getInstancia().releaseConn(); } catch(Exception e) {} }
+		} catch (java.sql.SQLException e) { AppLogger.error(DataPuestoAsignado.class, "Error de base de datos", e); } 
+		finally { try { if(rs!=null) rs.close(); if(pstmt!=null) pstmt.close(); DbConnector.getInstancia().releaseConn(); } catch(Exception e) { AppLogger.warn(DataPuestoAsignado.class, "Error al cerrar recurso JDBC", e); } }
 		return mapa;
 	}
 
@@ -195,52 +196,46 @@ public class DataPuestoAsignado {
 				}
 				mapa.get(idPuesto).add(puerta);
 			}
-		} catch (java.sql.SQLException e) { e.printStackTrace(); } 
-		finally { try { if(rs!=null) rs.close(); if(pstmt!=null) pstmt.close(); DbConnector.getInstancia().releaseConn(); } catch(Exception e) {} }
+		} catch (java.sql.SQLException e) { AppLogger.error(DataPuestoAsignado.class, "Error de base de datos", e); } 
+		finally { try { if(rs!=null) rs.close(); if(pstmt!=null) pstmt.close(); DbConnector.getInstancia().releaseConn(); } catch(Exception e) { AppLogger.warn(DataPuestoAsignado.class, "Error al cerrar recurso JDBC", e); } }
 		return mapa;
 	}
 
 	public int UpdateMonstruo(PuestoAsignado pa) {
-		java.sql.Connection conn = null;
-		java.sql.PreparedStatement pstmt = null;
+		java.sql.PreparedStatement pstmtSelect = null;
+		java.sql.PreparedStatement pstmtUpdate = null;
+		java.sql.ResultSet rs = null;
+		int idGuardado = 0;
 		try {
-			conn = DbConnector.getInstancia().getConn();
 			java.sql.Date fechaSql = new java.sql.Date(pa.getFecha().getTime());
 
-			String sql0 = "DELETE FROM resultado WHERE id_puerta_asignada IN (SELECT id FROM puerta_asignada WHERE id_puesto_asignado IN (SELECT id FROM puesto_asignado WHERE id_puesto = ? AND fecha = ?))";
-			pstmt = conn.prepareStatement(sql0);
-			pstmt.setInt(1, pa.getPuesto().getId());
-			pstmt.setDate(2, fechaSql);
-			pstmt.executeUpdate();
-			pstmt.close();
+			String sqlSelect = "SELECT id, id_monster FROM puesto_asignado WHERE id_puesto = ? AND fecha = ?";
+			pstmtSelect = DbConnector.getInstancia().getConn().prepareStatement(sqlSelect);
+			pstmtSelect.setInt(1, pa.getPuesto().getId());
+			pstmtSelect.setDate(2, fechaSql);
+			rs = pstmtSelect.executeQuery();
 
+			if (rs != null && rs.next()) {
+				idGuardado = rs.getInt("id");
+				int monsterAnterior = rs.getInt("id_monster");
+				rs.close();
+				pstmtSelect.close();
 
-			String sql1 = "DELETE FROM puerta_asignada WHERE id_puesto_asignado IN (SELECT id FROM puesto_asignado WHERE id_puesto = ? AND fecha = ?)";
-			pstmt = conn.prepareStatement(sql1);
-			pstmt.setInt(1, pa.getPuesto().getId());
-			pstmt.setDate(2, fechaSql);
-			int puertasBorradas = pstmt.executeUpdate();
-			pstmt.close();
-			System.out.println("-> [BULLDOZER] Puertas viejas aniquiladas: " + puertasBorradas);
-
-	
-			String sql2 = "DELETE FROM puesto_asignado WHERE id_puesto = ? AND fecha = ?";
-			pstmt = conn.prepareStatement(sql2);
-			pstmt.setInt(1, pa.getPuesto().getId());
-			pstmt.setDate(2, fechaSql);
-			int turnosBorrados = pstmt.executeUpdate();
-			pstmt.close();
-			System.out.println("-> [BULLDOZER] Turnos viejos aniquilados: " + turnosBorrados);
-
+				if (monsterAnterior != pa.getMonster().getId()) {
+					String sqlUpdate = "UPDATE puesto_asignado SET id_monster = ? WHERE id = ?";
+					pstmtUpdate = DbConnector.getInstancia().getConn().prepareStatement(sqlUpdate);
+					pstmtUpdate.setInt(1, pa.getMonster().getId());
+					pstmtUpdate.setInt(2, idGuardado);
+					pstmtUpdate.executeUpdate();
+					AppLogger.info(DataPuestoAsignado.class, "Puesto asignado actualizado: id=" + idGuardado + ", nuevoMonster=" + pa.getMonster().getId());
+				}
+			}
 		} catch (java.sql.SQLException e) {
-			System.out.println("-> [ERROR SQL]: " + e.getMessage());
-			e.printStackTrace();
+			AppLogger.error(DataPuestoAsignado.class, "Error de base de datos al actualizar puesto asignado", e);
 		} finally {
-			try { if(pstmt!=null) pstmt.close(); DbConnector.getInstancia().releaseConn(); } catch(Exception e) {}
+			try { if(rs!=null) rs.close(); if(pstmtSelect!=null) pstmtSelect.close(); if(pstmtUpdate!=null) pstmtUpdate.close(); DbConnector.getInstancia().releaseConn(); } catch(Exception e) { AppLogger.warn(DataPuestoAsignado.class, "Error al cerrar recurso JDBC", e); }
 		}
-		
-
-		return 0; 
+		return idGuardado;
 	}
 	
 	public void Update(PuestoAsignado pa) {
@@ -255,34 +250,48 @@ public class DataPuestoAsignado {
 			pstmt.executeUpdate();
 			
 		}catch (SQLException e) {
-			e.printStackTrace();
+			AppLogger.error(DataPuestoAsignado.class, "Error de base de datos", e);
 			
 		} finally {
 			try {
 				if(pstmt!=null) {pstmt.close();}
 				DbConnector.getInstancia().releaseConn();
 			} catch (SQLException e) {
-				e.printStackTrace();
+				AppLogger.error(DataPuestoAsignado.class, "Error de base de datos", e);
 			}
 		}
 	}
 	
 	public void Delete(int id) {
-		PreparedStatement pstmt=null;
+		PreparedStatement pstmtResultados = null;
+		PreparedStatement pstmtPuertas = null;
+		PreparedStatement pstmtAsignacion = null;
 		try {
-			pstmt = DbConnector.getInstancia().getConn().prepareStatement("delete from puesto_asignado where id = ?");
-			pstmt.setInt(1, id);
-			pstmt.executeUpdate();
-			
+			String qResultados = "DELETE FROM resultado WHERE id_puerta_asignada IN (SELECT id FROM puerta_asignada WHERE id_puesto_asignado = ?)";
+			pstmtResultados = DbConnector.getInstancia().getConn().prepareStatement(qResultados);
+			pstmtResultados.setInt(1, id);
+			pstmtResultados.executeUpdate();
+
+			String qPuertas = "DELETE FROM puerta_asignada WHERE id_puesto_asignado = ?";
+			pstmtPuertas = DbConnector.getInstancia().getConn().prepareStatement(qPuertas);
+			pstmtPuertas.setInt(1, id);
+			pstmtPuertas.executeUpdate();
+
+			pstmtAsignacion = DbConnector.getInstancia().getConn().prepareStatement("DELETE FROM puesto_asignado WHERE id = ?");
+			pstmtAsignacion.setInt(1, id);
+			pstmtAsignacion.executeUpdate();
+
 		}catch (SQLException e) {
-			e.printStackTrace();
-			
+			AppLogger.error(DataPuestoAsignado.class, "Error de base de datos", e);
+
 		} finally {
 			try {
-				if(pstmt!=null) {pstmt.close();}
+				if(pstmtResultados != null) {pstmtResultados.close();}
+				if(pstmtPuertas != null) {pstmtPuertas.close();}
+				if(pstmtAsignacion != null) {pstmtAsignacion.close();}
 				DbConnector.getInstancia().releaseConn();
 			} catch (SQLException e) {
-				e.printStackTrace();
+				AppLogger.error(DataPuestoAsignado.class, "Error de base de datos", e);
 			}
 		}
 	}

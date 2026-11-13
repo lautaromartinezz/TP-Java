@@ -1,216 +1,202 @@
 package data;
 
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Statement;
 import java.util.LinkedList;
 
+import entities.Nino;
 import entities.Puerta;
-
-import java.sql.*;
+import util.AppLogger;
 
 public class DataPuerta {
+
+	private static final String SELECT_BASE =
+		"select p.id, p.numero, n.id as id_nino, n.nombre as nino_nombre, n.fecha_nacimiento as nino_fecha "
+		+ "from puerta p "
+		+ "left join nino n on n.id_puerta = p.id ";
 
 	private Puerta Map(ResultSet rs) throws SQLException {
 		Puerta p = new Puerta();
 		p.setId(rs.getInt("id"));
 		p.setNumero(rs.getString("numero"));
+
+		int idNino = rs.getInt("id_nino");
+		if (!rs.wasNull()) {
+			Nino n = new Nino();
+			n.setId(idNino);
+			n.setNombre(rs.getString("nino_nombre"));
+			n.setFechaNacimiento(rs.getDate("nino_fecha"));
+			p.setNino(n);
+		}
 		return p;
 	}
 
 	public LinkedList<Puerta> GetAll() {
-		Statement stmt=null;
-		ResultSet rs=null;
+		Statement stmt = null;
+		ResultSet rs = null;
 		LinkedList<Puerta> puertas = new LinkedList<>();
 		try {
 			stmt = DbConnector.getInstancia().getConn().createStatement();
-			rs = stmt.executeQuery("select * from puerta order by numero");
-
-			if (rs!=null) {
-				while(rs.next()) {
-					puertas.add(Map(rs));
-				}
+			rs = stmt.executeQuery(SELECT_BASE + "order by p.numero");
+			while (rs != null && rs.next()) {
+				puertas.add(Map(rs));
 			}
-			
-		}catch (SQLException e) {
-			e.printStackTrace();
-			
+		} catch (SQLException e) {
+			AppLogger.error(DataPuerta.class, "Error de base de datos", e);
 		} finally {
 			try {
-				if(rs!=null) {rs.close();}
-				if(stmt!=null) {stmt.close();}
+				if (rs != null) rs.close();
+				if (stmt != null) stmt.close();
 				DbConnector.getInstancia().releaseConn();
 			} catch (SQLException e) {
-				e.printStackTrace();
+				AppLogger.error(DataPuerta.class, "Error al cerrar recurso JDBC", e);
 			}
+		}
+		for (Puerta p : puertas) {
+			enrichNino(p);
 		}
 		return puertas;
 	}
-	
+
+	private void enrichNino(Puerta p) {
+		if (p != null && p.getNino() != null) {
+			p.getNino().setMiedos(new DataNino().getMiedosNino(p.getNino().getId()));
+		}
+	}
+
 	public Puerta GetOne(int id) {
-		PreparedStatement pstmt=null;
-		ResultSet rs=null;
+		PreparedStatement pstmt = null;
+		ResultSet rs = null;
 		Puerta puerta = new Puerta();
 		try {
-			pstmt = DbConnector.getInstancia().getConn().prepareStatement("select * from puerta where id = ?");
+			pstmt = DbConnector.getInstancia().getConn().prepareStatement(SELECT_BASE + "where p.id = ?");
 			pstmt.setInt(1, id);
 			rs = pstmt.executeQuery();
-
-			if (rs!=null) {
-				while(rs.next()) {
-					puerta = Map(rs);
-				}
+			if (rs != null && rs.next()) {
+				puerta = Map(rs);
 			}
-			
-		}catch (SQLException e) {
-			e.printStackTrace();
-			
+		} catch (SQLException e) {
+			AppLogger.error(DataPuerta.class, "Error de base de datos", e);
 		} finally {
 			try {
-				if(rs!=null) {rs.close();}
-				if(pstmt!=null) {pstmt.close();}
+				if (rs != null) rs.close();
+				if (pstmt != null) pstmt.close();
 				DbConnector.getInstancia().releaseConn();
 			} catch (SQLException e) {
-				e.printStackTrace();
+				AppLogger.error(DataPuerta.class, "Error al cerrar recurso JDBC", e);
 			}
 		}
+		enrichNino(puerta);
 		return puerta;
 	}
-	
+
 	public void Add(Puerta p) {
 		PreparedStatement pstmt = null;
 		ResultSet keyResultSet = null;
 		try {
-			String query = "INSERT INTO puerta (numero) VALUES (?)";
-			pstmt = DbConnector.getInstancia().getConn().prepareStatement(query, PreparedStatement.RETURN_GENERATED_KEYS);
-			
+			pstmt = DbConnector.getInstancia().getConn().prepareStatement(
+				"insert into puerta (numero) values (?)",
+				PreparedStatement.RETURN_GENERATED_KEYS);
 			pstmt.setString(1, p.getNumero());
 			pstmt.executeUpdate();
 			keyResultSet = pstmt.getGeneratedKeys();
 			if (keyResultSet != null && keyResultSet.next()) {
 				p.setId(keyResultSet.getInt(1));
 			}
-			
 		} catch (SQLException e) {
-			e.printStackTrace();
+			AppLogger.error(DataPuerta.class, "Error de base de datos", e);
 		} finally {
 			try {
-				if(keyResultSet != null) { keyResultSet.close(); }
-				if(pstmt != null) { pstmt.close(); }
+				if (keyResultSet != null) keyResultSet.close();
+				if (pstmt != null) pstmt.close();
 				DbConnector.getInstancia().releaseConn();
 			} catch (SQLException e) {
-				e.printStackTrace();
+				AppLogger.error(DataPuerta.class, "Error al cerrar recurso JDBC", e);
 			}
 		}
 	}
-	
+
 	public void Update(Puerta p) {
-		PreparedStatement pstmt=null;
+		PreparedStatement pstmt = null;
 		try {
-			pstmt = DbConnector.getInstancia().getConn().prepareStatement("update puerta set numero = ? where id = ?");
+			pstmt = DbConnector.getInstancia().getConn().prepareStatement(
+				"update puerta set numero = ? where id = ?");
 			pstmt.setString(1, p.getNumero());
 			pstmt.setInt(2, p.getId());
 			pstmt.executeUpdate();
-			
-		}catch (SQLException e) {
-			e.printStackTrace();
-			
+		} catch (SQLException e) {
+			AppLogger.error(DataPuerta.class, "Error de base de datos", e);
 		} finally {
 			try {
-				if(pstmt!=null) {pstmt.close();}
+				if (pstmt != null) pstmt.close();
 				DbConnector.getInstancia().releaseConn();
 			} catch (SQLException e) {
-				e.printStackTrace();
+				AppLogger.error(DataPuerta.class, "Error al cerrar recurso JDBC", e);
 			}
 		}
 	}
-	public LinkedList<Integer> getMiedosAsignados(int idPuerta) {
-        LinkedList<Integer> miedos = new LinkedList<>();
-        PreparedStatement stmt = null;
-        ResultSet rs = null;
-        try {
-            String query = "SELECT id_miedo FROM puerta_miedo WHERE id_puerta=?";
-            stmt = DbConnector.getInstancia().getConn().prepareStatement(query);
-            stmt.setInt(1, idPuerta);
-            rs = stmt.executeQuery();
-            while(rs.next()) {
-                miedos.add(rs.getInt("id_miedo"));
-            }
-        } catch (SQLException e) {
-            e.printStackTrace();
-        } finally {
-            try { if(rs!=null) rs.close(); if(stmt!=null) stmt.close(); DbConnector.getInstancia().releaseConn(); } catch (SQLException e) { }
-        }
-        return miedos;
-    }
 
-	public void actualizarMiedos(int idPuerta, String[] idMiedos) {
-		PreparedStatement stmt = null;
-		try {
-			String delete = "DELETE FROM puerta_miedo WHERE id_puerta=?";
-			stmt = DbConnector.getInstancia().getConn().prepareStatement(delete);
-			stmt.setInt(1, idPuerta);
-			stmt.executeUpdate();
-			stmt.close();
-			if (idMiedos != null && idMiedos.length > 0) {
-				String insert = "INSERT INTO puerta_miedo (id_puerta, id_miedo) VALUES (?, ?)";
-				stmt = DbConnector.getInstancia().getConn().prepareStatement(insert);
-				for (String idMiedo : idMiedos) {
-					stmt.setInt(1, idPuerta);
-					stmt.setInt(2, Integer.parseInt(idMiedo));
-					stmt.executeUpdate();
-				}
-			}
-		} catch (SQLException e) {
-			e.printStackTrace();
-		} finally {
-			try { if(stmt!=null) stmt.close(); DbConnector.getInstancia().releaseConn(); } catch(Exception e) {}
-		}
-	}
-	public java.util.HashMap<Integer, LinkedList<Puerta>> getTodasLasPuertasCompatibles() {
-		java.util.HashMap<Integer, LinkedList<Puerta>> mapa = new java.util.HashMap<>();
+	public boolean ExistsNino(int idPuerta) {
 		PreparedStatement pstmt = null;
 		ResultSet rs = null;
+		boolean exists = false;
 		try {
-
-			String query = "SELECT DISTINCT mm.id_monster, p.id, p.numero " +
-		               "FROM puerta p " +
-		               "INNER JOIN puerta_miedo pm ON p.id = pm.id_puerta " +
-		               "INNER JOIN monster_miedo mm ON pm.id_miedo = mm.id_miedo";
-			
-			pstmt = DbConnector.getInstancia().getConn().prepareStatement(query);
+			pstmt = DbConnector.getInstancia().getConn().prepareStatement(
+				"select count(*) as total from nino where id_puerta = ?");
+			pstmt.setInt(1, idPuerta);
 			rs = pstmt.executeQuery();
-
-			if (rs != null) {
-				while (rs.next()) {
-					int idMonster = rs.getInt("id_monster");
-					Puerta p = new Puerta();
-					p.setId(rs.getInt("id"));
-					p.setNumero(rs.getString("numero"));
-					mapa.putIfAbsent(idMonster, new LinkedList<>());
-					mapa.get(idMonster).add(p);
-				}
+			if (rs != null && rs.next()) {
+				exists = rs.getInt("total") > 0;
 			}
 		} catch (SQLException e) {
-			e.printStackTrace();
-		} finally {
-			try { if(rs!=null) rs.close(); if(pstmt!=null) pstmt.close(); DbConnector.getInstancia().releaseConn(); } catch (SQLException e) { }
-		}
-		return mapa;
-	}
-	public void Delete(int id) {
-		PreparedStatement pstmt=null;
-		try {
-			pstmt = DbConnector.getInstancia().getConn().prepareStatement("delete from puerta where id = ?");
-			pstmt.setInt(1, id);
-			pstmt.executeUpdate();
-			
-		}catch (SQLException e) {
-			e.printStackTrace();
-			
+			AppLogger.error(DataPuerta.class, "Error de base de datos", e);
 		} finally {
 			try {
-				if(pstmt!=null) {pstmt.close();}
+				if (rs != null) rs.close();
+				if (pstmt != null) pstmt.close();
 				DbConnector.getInstancia().releaseConn();
 			} catch (SQLException e) {
-				e.printStackTrace();
+				AppLogger.error(DataPuerta.class, "Error al cerrar recurso JDBC", e);
+			}
+		}
+		return exists;
+	}
+
+	public boolean Delete(int id) {
+		if (ExistsNino(id)) {
+			return false;
+		}
+		PreparedStatement pstmtResultados = null;
+		PreparedStatement pstmtAsignadas = null;
+		PreparedStatement pstmtPuerta = null;
+		try {
+			String qResultados = "delete from resultado where id_puerta_asignada in (select id from puerta_asignada where id_puerta = ?)";
+			pstmtResultados = DbConnector.getInstancia().getConn().prepareStatement(qResultados);
+			pstmtResultados.setInt(1, id);
+			pstmtResultados.executeUpdate();
+
+			String qAsignadas = "delete from puerta_asignada where id_puerta = ?";
+			pstmtAsignadas = DbConnector.getInstancia().getConn().prepareStatement(qAsignadas);
+			pstmtAsignadas.setInt(1, id);
+			pstmtAsignadas.executeUpdate();
+
+			pstmtPuerta = DbConnector.getInstancia().getConn().prepareStatement("delete from puerta where id = ?");
+			pstmtPuerta.setInt(1, id);
+			pstmtPuerta.executeUpdate();
+			return true;
+		} catch (SQLException e) {
+			AppLogger.error(DataPuerta.class, "Error de base de datos", e);
+			return false;
+		} finally {
+			try {
+				if (pstmtResultados != null) pstmtResultados.close();
+				if (pstmtAsignadas != null) pstmtAsignadas.close();
+				if (pstmtPuerta != null) pstmtPuerta.close();
+				DbConnector.getInstancia().releaseConn();
+			} catch (SQLException e) {
+				AppLogger.error(DataPuerta.class, "Error al cerrar recurso JDBC", e);
 			}
 		}
 	}

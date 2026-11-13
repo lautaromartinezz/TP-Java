@@ -1,5 +1,7 @@
 package data;
 
+import util.AppLogger;
+
 import java.sql.*;
 
 public class DbConnector {
@@ -8,9 +10,9 @@ public class DbConnector {
 	
 	private String driver="com.mysql.cj.jdbc.Driver";
 	private String host="localhost";
-	private String port="3306";
-	private String user="root";
-	private String password="root";
+	private String port="3307";
+	private String user="tpjava";
+	private String password="tpjava";
 	private String db="javaDB";
 	private int conectados=0;
 	private Connection conn=null;
@@ -19,7 +21,7 @@ public class DbConnector {
 		try {
 			Class.forName(driver);
 		} catch (ClassNotFoundException e) {
-			e.printStackTrace();
+			AppLogger.error(DbConnector.class, "No se pudo cargar el driver JDBC: " + driver, e);
 		}
 	}
 	
@@ -36,7 +38,7 @@ public class DbConnector {
 				conn=DriverManager.getConnection("jdbc:mysql://"+host+":"+port+"/"+db, user, password);
 			}
 		} catch (SQLException e) {
-			e.printStackTrace();
+			AppLogger.error(DbConnector.class, "No se pudo establecer la conexión a la base de datos", e);
 		}
 		conectados++;
 		return conn;
