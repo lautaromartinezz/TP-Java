@@ -77,12 +77,35 @@ TP-Java/
 | Entities | `src/main/java/entities` | Objetos de dominio |
 | Util | `src/main/java/util` | Helpers transversales (escape HTML/JS) |
 
+### Modelo de datos
+
+- **monster**: empleado de la planta (asustador, operario o admin). Todos tienen `legajo` autogenerado.
+- **rol**: catalogo de roles (`admin`, `operario`, `monstruo`) con el rango de legajos de cada uno.
+- **usuario**: credenciales de acceso. Se separa de `monster`; `username` es el legajo.
+- **miedo**: catalogo de temores.
+- **monster_miedo**: miedos que domina un empleado.
+- **puerta**: puerta fisica, puede estar libre.
+- **nino**: nino con `fecha_nacimiento` (obligatoria) y exactamente una puerta (`id_puerta` unico).
+- **nino_miedo**: miedos del nino.
+- **puesto**: lugar fisico donde se colocan las puertas.
+- **puesto_asignado**: monstruo asignado a un puesto en una fecha (un puesto y un monstruo por dia).
+- **puerta_asignada**: puerta colocada en un puesto asignado.
+- **resultado**: energia generada (0 a 1000) por una puerta asignada; un solo resultado por asignacion.
+
+Reglas de negocio:
+
+1. Un nino siempre tiene una puerta; una puerta puede no tener nino.
+2. Un monstruo y una puerta son compatibles si comparten al menos un miedo con el nino de esa puerta.
+3. La energia se carga manualmente entre 0 y 1000.
+4. Los legajos se generan automaticamente por rol (`admin` 1xx, `operario` 5xx, `monstruo` 1xxx).
+
 ### Rutas HTTP
 
 | Ruta | Entidad | Métodos |
 |------|---------|---------|
 | `/dashboard` | Panel de control (métricas) | GET |
 | `/monster` | Monstruos (+ ranking) | GET, POST, PUT, DELETE |
+| `/nino` | Ninos (+ puerta y miedos) | GET, POST, PUT, DELETE |
 | `/puerta` | Puertas | GET, POST, PUT, DELETE |
 | `/puesto` | Puestos | GET, POST, PUT, DELETE |
 | `/puesto-asignado` | Asignación monstruo → puesto | GET, POST, PUT, DELETE |
