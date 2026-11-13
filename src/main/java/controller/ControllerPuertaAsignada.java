@@ -36,6 +36,10 @@ public class ControllerPuertaAsignada {
 		dda.DeleteByPuestoAsignado(idPuestoAsignado); // Usa tu variable instanciada
 	}
 
+	public boolean perteneceAMonstruo(int idPuertaAsignada, int idMonster) {
+	    return dda.perteneceAMonstruo(idPuertaAsignada, idMonster);
+	}
+
 	public void Add(PuertaAsignada da) {
 		dda.Add(da);
 	}
