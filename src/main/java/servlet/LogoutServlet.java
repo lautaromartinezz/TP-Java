@@ -3,6 +3,7 @@ package servlet;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.*;
+import util.AppLogger;
 import java.io.IOException;
 
 @WebServlet("/Logout")
@@ -12,6 +13,7 @@ public class LogoutServlet extends HttpServlet {
         cookie.setMaxAge(0);
         cookie.setPath("/");
         response.addCookie(cookie);
+        AppLogger.info(LogoutServlet.class, "Sesión cerrada por el usuario");
         response.sendRedirect("login.jsp");
     }
 }
