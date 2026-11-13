@@ -5,6 +5,7 @@ import java.util.LinkedList;
 
 import controller.ControllerPuesto;
 import entities.Puesto;
+import util.AppLogger;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
@@ -65,8 +66,10 @@ public class PuestoServlet extends HttpServlet {
 		Puesto p = new Puesto();
 		p.setNombre(nombre);
 		p.setDescripcion(request.getParameter("descripcion"));
+		p.setUbicacion(request.getParameter("ubicacion"));
 		cp.Add(p);
 
+		AppLogger.info(PuestoServlet.class, "Puesto creado: id=" + p.getId() + ", nombre=" + p.getNombre());
 		response.sendRedirect(request.getContextPath() + "/puesto");
 	}
 
@@ -83,7 +86,8 @@ public class PuestoServlet extends HttpServlet {
 			return;
 		}
 
-		String nombre = request.getParameter("nombre");
+		java.util.Map<String, String[]> body = util.ServletUtil.parseBody(request);
+		String nombre = util.ServletUtil.getParam(body, "nombre");
 		if (nombre == null || nombre.isEmpty()) {
 			response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
 			response.getWriter().println("Parameter 'nombre' is required");
@@ -98,9 +102,11 @@ public class PuestoServlet extends HttpServlet {
 		}
 
 		p.setNombre(nombre);
-		p.setDescripcion(request.getParameter("descripcion"));
+		p.setDescripcion(util.ServletUtil.getParam(body, "descripcion"));
+		p.setUbicacion(util.ServletUtil.getParam(body, "ubicacion"));
 		cp.Update(p);
 
+		AppLogger.info(PuestoServlet.class, "Puesto modificado: id=" + p.getId() + ", nombre=" + p.getNombre());
 		response.sendRedirect(request.getContextPath() + "/puesto");
 	}
 
@@ -126,6 +132,7 @@ public class PuestoServlet extends HttpServlet {
 
 		cp.Delete(id);
 
+		AppLogger.info(PuestoServlet.class, "Puesto eliminado: id=" + id + ", nombre=" + p.getNombre());
 		response.sendRedirect(request.getContextPath() + "/puesto");
 	}
 

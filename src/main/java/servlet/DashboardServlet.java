@@ -2,6 +2,7 @@ package servlet;
 
 import java.io.IOException;
 import controller.*;
+import util.AppLogger;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
@@ -20,6 +21,7 @@ public class DashboardServlet extends HttpServlet {
         }
 
         rol = rol.toLowerCase();
+        AppLogger.info(DashboardServlet.class, "Acceso al dashboard con rol=" + rol);
 
         // 2. Enrutar según el rol
         if (rol.equals("admin")) {
@@ -42,7 +44,9 @@ public class DashboardServlet extends HttpServlet {
             Integer idMonstruo = (Integer) request.getAttribute("idMonstruo");
             request.setAttribute("ultimosSustos", new ControllerResultado().getTop3Historial(idMonstruo));
             request.setAttribute("historialSustos", new ControllerResultado().getHistorialSustos(idMonstruo));
-            request.setAttribute("sustosBajos", 0); 
+            ControllerResultado cr = new ControllerResultado();
+            request.setAttribute("promedioMonstruo", cr.promedioEnergia(idMonstruo));
+            request.setAttribute("promedioPlanta", cr.promedioEnergiaPlanta());
             request.setAttribute("puertasHoy", new ControllerPuertaAsignada().contarPuertasPendientes(idMonstruo));
             request.setAttribute("energiaTotal", new ControllerResultado().sumarEnergiaTotal(idMonstruo));
             request.setAttribute("listaPuertasPendientes", new ControllerPuertaAsignada().getTop3Pendientes(idMonstruo));

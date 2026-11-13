@@ -9,6 +9,7 @@ import controller.ControllerPuertaAsignada;
 import entities.PuestoAsignado;
 import entities.Puerta;
 import entities.PuertaAsignada;
+import util.AppLogger;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
@@ -64,12 +65,19 @@ public class PuertaAsignadaServlet extends HttpServlet {
 		PuertaAsignada da = new PuertaAsignada();
 		if (!Fill(request, response, da)) { return; }
 		if (!cda.AsignacionValida(da)) {
+			AppLogger.warn(PuertaAsignadaServlet.class, "Asignación rechazada: la puerta " + da.getPuerta().getId() + " ya está asignada al puesto asignado " + da.getPuestoAsignado().getId());
 			response.setStatus(HttpServletResponse.SC_CONFLICT);
 			response.getWriter().println("Esa puerta ya esta asignada a esa asignacion de puesto");
 			return;
 		}
+		if (!EsCompatible(da)) {
+			response.setStatus(HttpServletResponse.SC_CONFLICT);
+			response.getWriter().println("El monstruo de esa asignacion no comparte miedos con el nino de la puerta");
+			return;
+		}
 		cda.Add(da);
 
+		AppLogger.info(PuertaAsignadaServlet.class, "Puerta asignada: puestoAsignado=" + da.getPuestoAsignado().getId() + ", puerta=" + da.getPuerta().getId());
 		response.sendRedirect(request.getContextPath() + "/puerta-asignada");
 	}
 
@@ -86,6 +94,7 @@ public class PuertaAsignadaServlet extends HttpServlet {
 			return;
 		}
 
+		java.util.Map<String, String[]> body = util.ServletUtil.parseBody(request);
 		PuertaAsignada da = cda.GetOne(id);
 		if (da.getId() == 0) {
 			response.setStatus(HttpServletResponse.SC_NOT_FOUND);
@@ -93,14 +102,21 @@ public class PuertaAsignadaServlet extends HttpServlet {
 			return;
 		}
 
-		if (!Fill(request, response, da)) { return; }
+		if (!Fill(body, response, da)) { return; }
 		if (!cda.AsignacionValida(da)) {
+			AppLogger.warn(PuertaAsignadaServlet.class, "Modificación rechazada: la puerta " + da.getPuerta().getId() + " ya está asignada al puesto asignado " + da.getPuestoAsignado().getId());
 			response.setStatus(HttpServletResponse.SC_CONFLICT);
 			response.getWriter().println("Esa puerta ya esta asignada a esa asignacion de puesto");
 			return;
 		}
+		if (!EsCompatible(da)) {
+			response.setStatus(HttpServletResponse.SC_CONFLICT);
+			response.getWriter().println("El monstruo de esa asignacion no comparte miedos con el nino de la puerta");
+			return;
+		}
 		cda.Update(da);
 
+		AppLogger.info(PuertaAsignadaServlet.class, "Puerta asignada modificada: id=" + da.getId() + ", puestoAsignado=" + da.getPuestoAsignado().getId() + ", puerta=" + da.getPuerta().getId());
 		response.sendRedirect(request.getContextPath() + "/puerta-asignada");
 	}
 
@@ -126,7 +142,34 @@ public class PuertaAsignadaServlet extends HttpServlet {
 
 		cda.Delete(id);
 
+		AppLogger.info(PuertaAsignadaServlet.class, "Puerta asignada eliminada: id=" + id);
 		response.sendRedirect(request.getContextPath() + "/puerta-asignada");
+	}
+
+	private boolean Fill(java.util.Map<String, String[]> body, HttpServletResponse response, PuertaAsignada da) throws IOException {
+		Integer idPuestoAsignado = ParsePositiveInt(util.ServletUtil.getParam(body, "id_puesto_asignado"));
+		if (idPuestoAsignado == null) {
+			response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+			response.getWriter().println("Parameter 'id_puesto_asignado' is required");
+			return false;
+		}
+
+		Integer idPuerta = ParsePositiveInt(util.ServletUtil.getParam(body, "id_puerta"));
+		if (idPuerta == null) {
+			response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+			response.getWriter().println("Parameter 'id_puerta' is required");
+			return false;
+		}
+
+		PuestoAsignado pa = new PuestoAsignado();
+		pa.setId(idPuestoAsignado);
+
+		Puerta puerta = new Puerta();
+		puerta.setId(idPuerta);
+
+		da.setPuestoAsignado(pa);
+		da.setPuerta(puerta);
+		return true;
 	}
 
 	private boolean Fill(HttpServletRequest request, HttpServletResponse response, PuertaAsignada da) throws IOException {
@@ -172,6 +215,19 @@ public class PuertaAsignadaServlet extends HttpServlet {
 		ControllerPuerta cp = new ControllerPuerta();
 		request.setAttribute("asignaciones", cpa.GetAll());
 		request.setAttribute("puertas", cp.GetAll());
+	}
+
+	private boolean EsCompatible(PuertaAsignada da) {
+		try {
+			PuestoAsignado pa = new ControllerPuestoAsignado().GetOne(da.getPuestoAsignado().getId());
+			if (pa.getMonster() == null || da.getPuerta() == null) {
+				return false;
+			}
+			return new ControllerPuerta().esCompatible(pa.getMonster().getId(), da.getPuerta().getId());
+		} catch (Exception e) {
+			AppLogger.warn(PuertaAsignadaServlet.class, "No se pudo validar compatibilidad: " + e.getMessage());
+			return false;
+		}
 	}
 
 	private void InitResponse(HttpServletResponse response) {

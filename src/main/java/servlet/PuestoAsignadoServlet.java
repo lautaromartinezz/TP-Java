@@ -12,6 +12,7 @@ import controller.ControllerPuestoAsignado;
 import entities.Monster;
 import entities.Puesto;
 import entities.PuestoAsignado;
+import util.AppLogger;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
@@ -67,12 +68,14 @@ public class PuestoAsignadoServlet extends HttpServlet {
 		PuestoAsignado pa = new PuestoAsignado();
 		if (!Fill(request, response, pa)) { return; }
 		if (!cpa.AsignacionValida(pa)) {
+			AppLogger.warn(PuestoAsignadoServlet.class, "Asignación rechazada: el monstruo " + pa.getMonster().getId() + " ya tiene un puesto asignado el " + pa.getFecha());
 			response.setStatus(HttpServletResponse.SC_CONFLICT);
 			response.getWriter().println("El monstruo ya tiene un puesto asignado en esa fecha");
 			return;
 		}
 		cpa.Add(pa);
 
+		AppLogger.info(PuestoAsignadoServlet.class, "Puesto asignado: id=" + pa.getId() + ", monstruo=" + pa.getMonster().getId() + ", puesto=" + pa.getPuesto().getId() + ", fecha=" + pa.getFecha());
 		response.sendRedirect(request.getContextPath() + "/puesto-asignado");
 	}
 
@@ -89,6 +92,7 @@ public class PuestoAsignadoServlet extends HttpServlet {
 			return;
 		}
 
+		java.util.Map<String, String[]> body = util.ServletUtil.parseBody(request);
 		PuestoAsignado pa = cpa.GetOne(id);
 		if (pa.getId() == 0) {
 			response.setStatus(HttpServletResponse.SC_NOT_FOUND);
@@ -96,14 +100,16 @@ public class PuestoAsignadoServlet extends HttpServlet {
 			return;
 		}
 
-		if (!Fill(request, response, pa)) { return; }
+		if (!Fill(body, response, pa)) { return; }
 		if (!cpa.AsignacionValida(pa)) {
+			AppLogger.warn(PuestoAsignadoServlet.class, "Modificación rechazada: el monstruo " + pa.getMonster().getId() + " ya tiene un puesto asignado el " + pa.getFecha());
 			response.setStatus(HttpServletResponse.SC_CONFLICT);
 			response.getWriter().println("El monstruo ya tiene un puesto asignado en esa fecha");
 			return;
 		}
 		cpa.Update(pa);
 
+		AppLogger.info(PuestoAsignadoServlet.class, "Puesto asignado modificado: id=" + pa.getId() + ", monstruo=" + pa.getMonster().getId() + ", puesto=" + pa.getPuesto().getId() + ", fecha=" + pa.getFecha());
 		response.sendRedirect(request.getContextPath() + "/puesto-asignado");
 	}
 
@@ -129,7 +135,42 @@ public class PuestoAsignadoServlet extends HttpServlet {
 
 		cpa.Delete(id);
 
+		AppLogger.info(PuestoAsignadoServlet.class, "Puesto asignado eliminado: id=" + id + ", monstruo=" + pa.getMonster().getId() + ", puesto=" + pa.getPuesto().getId());
 		response.sendRedirect(request.getContextPath() + "/puesto-asignado");
+	}
+
+	private boolean Fill(java.util.Map<String, String[]> body, HttpServletResponse response, PuestoAsignado pa) throws IOException {
+		Date fecha = ParseFecha(util.ServletUtil.getParam(body, "fecha"));
+		if (fecha == null) {
+			response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+			response.getWriter().println("Parameter 'fecha' is required (format yyyy-MM-dd)");
+			return false;
+		}
+
+		Integer idMonster = ParsePositiveInt(util.ServletUtil.getParam(body, "id_monster"));
+		if (idMonster == null) {
+			response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+			response.getWriter().println("Parameter 'id_monster' is required");
+			return false;
+		}
+
+		Integer idPuesto = ParsePositiveInt(util.ServletUtil.getParam(body, "id_puesto"));
+		if (idPuesto == null) {
+			response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+			response.getWriter().println("Parameter 'id_puesto' is required");
+			return false;
+		}
+
+		Monster monster = new Monster();
+		monster.setId(idMonster);
+
+		Puesto puesto = new Puesto();
+		puesto.setId(idPuesto);
+
+		pa.setFecha(fecha);
+		pa.setMonster(monster);
+		pa.setPuesto(puesto);
+		return true;
 	}
 
 	private boolean Fill(HttpServletRequest request, HttpServletResponse response, PuestoAsignado pa) throws IOException {

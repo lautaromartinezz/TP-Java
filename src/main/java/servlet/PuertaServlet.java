@@ -5,6 +5,7 @@ import java.util.LinkedList;
 
 import controller.ControllerPuerta;
 import entities.Puerta;
+import util.AppLogger;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
@@ -20,12 +21,10 @@ public class PuertaServlet extends HttpServlet {
 	}
 
 	protected void doGet(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
-ControllerPuerta cp = new ControllerPuerta();
-		controller.ControllerMiedo cMiedo = new controller.ControllerMiedo();
+		ControllerPuerta cp = new ControllerPuerta();
 
 		String newParam = request.getParameter("new");
 		if (newParam != null) {
-			request.setAttribute("listaMiedos", cMiedo.GetAll());
 			request.getRequestDispatcher("/puerta/form.jsp").forward(request, response);
 			return;
 		}
@@ -48,8 +47,6 @@ ControllerPuerta cp = new ControllerPuerta();
 			return;
 		}
 		request.setAttribute("puerta", p);
-		request.setAttribute("listaMiedos", cMiedo.GetAll()); 
-		request.setAttribute("miedosAsignados", cp.getMiedosAsignados(id));
 		request.getRequestDispatcher("/puerta/form.jsp").forward(request, response);
 	}
 
@@ -68,13 +65,8 @@ ControllerPuerta cp = new ControllerPuerta();
 		Puerta p = new Puerta();
 		p.setNumero(numero);
 		cp.Add(p);
-		String[] miedosSeleccionados = request.getParameterValues("miedos");
-		if (miedosSeleccionados == null) {
-			miedosSeleccionados = new String[0]; 
-		}
 
-		cp.actualizarMiedos(p.getId(), miedosSeleccionados);
-
+		AppLogger.info(PuertaServlet.class, "Puerta creada: id=" + p.getId() + ", numero=" + p.getNumero());
 		response.sendRedirect(request.getContextPath() + "/puerta");
 	}
 
@@ -91,7 +83,8 @@ ControllerPuerta cp = new ControllerPuerta();
 			return;
 		}
 
-		String numero = request.getParameter("numero");
+		java.util.Map<String, String[]> body = util.ServletUtil.parseBody(request);
+		String numero = util.ServletUtil.getParam(body, "numero");
 		if (numero == null || numero.isEmpty()) {
 			response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
 			response.getWriter().println("Parameter 'numero' is required");
@@ -107,14 +100,8 @@ ControllerPuerta cp = new ControllerPuerta();
 
 		p.setNumero(numero);
 		cp.Update(p);
-		String[] miedosSeleccionados = request.getParameterValues("miedos");
-		if (miedosSeleccionados == null) {
-			miedosSeleccionados = new String[0];
-		}
 
-		cp.actualizarMiedos(p.getId(), miedosSeleccionados);
-		
-
+		AppLogger.info(PuertaServlet.class, "Puerta modificada: id=" + p.getId() + ", numero=" + p.getNumero());
 		response.sendRedirect(request.getContextPath() + "/puerta");
 	}
 
@@ -138,8 +125,13 @@ ControllerPuerta cp = new ControllerPuerta();
 			return;
 		}
 
-		cp.Delete(id);
+		if (!cp.Delete(id)) {
+			response.setStatus(HttpServletResponse.SC_CONFLICT);
+			response.getWriter().println("No se puede eliminar la puerta porque tiene un nino asignado.");
+			return;
+		}
 
+		AppLogger.info(PuertaServlet.class, "Puerta eliminada: id=" + id + ", numero=" + p.getNumero());
 		response.sendRedirect(request.getContextPath() + "/puerta");
 	}
 
@@ -178,5 +170,4 @@ ControllerPuerta cp = new ControllerPuerta();
 			return null;
 		}
 	}
-
 }

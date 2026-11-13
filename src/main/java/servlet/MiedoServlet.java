@@ -5,6 +5,7 @@ import java.util.LinkedList;
 
 import controller.ControllerMiedo;
 import entities.Miedo;
+import util.AppLogger;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
@@ -67,6 +68,7 @@ public class MiedoServlet extends HttpServlet {
 		if (!Fill(request, response, m)) { return; }
 		cm.Add(m);
 
+		AppLogger.info(MiedoServlet.class, "Miedo creado: id=" + m.getId() + ", nombre=" + m.getNombre());
 		response.sendRedirect(request.getContextPath() + "/miedo");
 	}
 
@@ -92,6 +94,7 @@ public class MiedoServlet extends HttpServlet {
 		if (!Fill(request, response, m)) { return; }
 		cm.Update(m);
 
+		AppLogger.info(MiedoServlet.class, "Miedo modificado: id=" + m.getId() + ", nombre=" + m.getNombre());
 		response.sendRedirect(request.getContextPath() + "/miedo");
 	}
 
@@ -116,6 +119,7 @@ public class MiedoServlet extends HttpServlet {
 
 		cm.Delete(id);
 
+		AppLogger.info(MiedoServlet.class, "Miedo eliminado: id=" + id + ", nombre=" + m.getNombre());
 		response.sendRedirect(request.getContextPath() + "/miedo");
 	}
 

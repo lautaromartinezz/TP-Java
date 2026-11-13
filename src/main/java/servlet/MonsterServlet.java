@@ -4,7 +4,11 @@ import java.io.IOException;
 import java.util.LinkedList;
 
 import controller.ControllerMonster;
+import controller.ControllerRol;
+import controller.ControllerUsuario;
 import entities.Monster;
+import entities.Usuario;
+import util.AppLogger;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
@@ -33,6 +37,7 @@ public class MonsterServlet extends HttpServlet {
 			}
 			request.setAttribute("generatedPassword", pass.toString());
 			request.setAttribute("listaMiedos", cMiedo.GetAll());
+			request.setAttribute("roles", new ControllerRol().GetAll());
 			request.getRequestDispatcher("/monster/form.jsp").forward(request, response);
 			return;
 		}
@@ -59,10 +64,13 @@ public class MonsterServlet extends HttpServlet {
 			request.getRequestDispatcher("/monster/list.jsp").forward(request, response);
 			return;
 		}
+		Usuario usuario = new ControllerUsuario().GetByMonster(id);
 		request.setAttribute("monster", m);
+		request.setAttribute("usuario", usuario);
 		request.setAttribute("listaMiedos", cMiedo.GetAll());
+		request.setAttribute("roles", new ControllerRol().GetAll());
 		request.setAttribute("miedosAsignados", cm.getMiedosAsignados(id));
-		
+
 		request.getRequestDispatcher("/monster/form.jsp").forward(request, response);
 	}
 
@@ -74,7 +82,7 @@ public class MonsterServlet extends HttpServlet {
 		String password = request.getParameter("password");
 		String rol = request.getParameter("rol");
 
-		if (name == null || name.isEmpty() || password == null || rol == null) {
+		if (name == null || name.isEmpty() || password == null || password.isEmpty() || rol == null || rol.isEmpty()) {
 			response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
 			response.getWriter().println("Faltan campos obligatorios");
 			return;
@@ -82,20 +90,19 @@ public class MonsterServlet extends HttpServlet {
 
 		Monster m = new Monster();
 		m.setNombre(name);
-		m.setPassword(password); 
-		m.setRol(rol);          
-		
-		cm.Add(m); 
-		
+
+		cm.Add(m, rol.toLowerCase(), password);
+
 		String[] miedosSeleccionados = request.getParameterValues("miedos");
 		if (miedosSeleccionados == null) {
 			miedosSeleccionados = new String[0];
 		}
-		
 		cm.actualizarMiedos(m.getId(), miedosSeleccionados);
-		
+
+		AppLogger.info(MonsterServlet.class, "Empleado creado: id=" + m.getId() + ", nombre=" + m.getNombre() + ", legajo=" + m.getLegajo() + ", rol=" + rol);
 		response.sendRedirect(request.getContextPath() + "/monster");
 	}
+
 	protected void doPut(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
 		ControllerMonster cm = new ControllerMonster();
 		InitResponse(response);
@@ -107,11 +114,12 @@ public class MonsterServlet extends HttpServlet {
 			response.getWriter().println("Parameter 'id' is required");
 			return;
 		}
-		String name = request.getParameter("nombre");
-		String password = request.getParameter("password");
-		String rol = request.getParameter("rol");
+		java.util.Map<String, String[]> body = util.ServletUtil.parseBody(request);
+		String name = util.ServletUtil.getParam(body, "nombre");
+		String password = util.ServletUtil.getParam(body, "password");
+		String rol = util.ServletUtil.getParam(body, "rol");
 
-		if (name == null || name.isEmpty() || password == null || rol == null) {
+		if (name == null || name.isEmpty() || password == null || password.isEmpty() || rol == null || rol.isEmpty()) {
 			response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
 			response.getWriter().println("Faltan campos obligatorios");
 			return;
@@ -124,19 +132,18 @@ public class MonsterServlet extends HttpServlet {
 			return;
 		}
 		m.setNombre(name);
-		m.setPassword(password);
-		m.setRol(rol);
-		
-		cm.Update(m);
-		
-		String[] miedosSeleccionados = request.getParameterValues("miedos");
+		cm.Update(m, rol.toLowerCase(), password);
+
+		String[] miedosSeleccionados = util.ServletUtil.getParamValues(body, "miedos");
 		if (miedosSeleccionados == null) {
-			miedosSeleccionados = new String[0]; 
+			miedosSeleccionados = new String[0];
 		}
 		cm.actualizarMiedos(m.getId(), miedosSeleccionados);
 
+		AppLogger.info(MonsterServlet.class, "Empleado modificado: id=" + m.getId() + ", nombre=" + m.getNombre() + ", rol=" + rol);
 		response.sendRedirect(request.getContextPath() + "/monster");
 	}
+
 	protected void doDelete(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
 		ControllerMonster cm = new ControllerMonster();
 
@@ -159,6 +166,7 @@ public class MonsterServlet extends HttpServlet {
 
 		cm.Delete(id);
 
+		AppLogger.info(MonsterServlet.class, "Empleado eliminado: id=" + id + ", nombre=" + m.getNombre());
 		response.sendRedirect(request.getContextPath() + "/monster");
 	}
 
@@ -197,5 +205,4 @@ public class MonsterServlet extends HttpServlet {
 			return null;
 		}
 	}
-
 }

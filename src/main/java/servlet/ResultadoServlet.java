@@ -10,6 +10,7 @@ import controller.ControllerPuertaAsignada;
 import controller.ControllerResultado;
 import entities.PuertaAsignada;
 import entities.Resultado;
+import util.AppLogger;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
@@ -27,18 +28,15 @@ public class ResultadoServlet extends HttpServlet {
 	protected void doGet(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
 		ControllerResultado cr = new ControllerResultado();
 		String rol = (String) request.getAttribute("rolUsuario");
-		
-	    // UN SOLO BLOQUE PARA EL MONSTRUO CON LA RUTA CORRECTA
-	    if ("monstruo".equalsIgnoreCase(rol)) {
-            Integer idMonstruo = (Integer) request.getAttribute("idMonstruo");
-            ControllerPuertaAsignada cpa = new ControllerPuertaAsignada();
-            request.setAttribute("listaAsignaciones", cpa.getAllAsignaciones(idMonstruo));
-            
-            request.getRequestDispatcher("/monster/asignaciones-monstruo.jsp").forward(request, response);
-            return;
-        }
-	    
-	    // --- DE AQUÍ PARA ABAJO SIGUE EL CÓDIGO DEL ADMIN ---
+
+		if ("monstruo".equalsIgnoreCase(rol)) {
+			Integer idMonstruo = (Integer) request.getAttribute("idMonstruo");
+			ControllerPuertaAsignada cpa = new ControllerPuertaAsignada();
+			request.setAttribute("listaAsignaciones", cpa.getAllAsignaciones(idMonstruo));
+			request.getRequestDispatcher("/monster/asignaciones-monstruo.jsp").forward(request, response);
+			return;
+		}
+
 		String newParam = request.getParameter("new");
 		if (newParam != null) {
 			LoadCombos(request);
@@ -76,43 +74,65 @@ public class ResultadoServlet extends HttpServlet {
 		LoadCombos(request);
 		request.getRequestDispatcher("/resultado/form.jsp").forward(request, response);
 	}
-	
+
 	protected void doPost(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
 		ControllerResultado cr = new ControllerResultado();
+		String rol = (String) request.getAttribute("rolUsuario");
+		Integer idMonstruo = (Integer) request.getAttribute("idMonstruo");
 		InitResponse(response);
 
 		String action = request.getParameter("action");
-		
+
 		if ("insert".equals(action)) {
 			try {
 				int idPuertaAsignada = Integer.parseInt(request.getParameter("id_puerta_asignada"));
 				int energia = Integer.parseInt(request.getParameter("energia_generada"));
 
+				if (energia < 0 || energia > 1000) {
+					response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+					response.getWriter().println("La energia debe estar entre 0 y 1000.");
+					return;
+				}
+
+				if ("monstruo".equals(rol)) {
+					ControllerPuertaAsignada cpa = new ControllerPuertaAsignada();
+					if (!cpa.perteneceAMonstruo(idPuertaAsignada, idMonstruo)) {
+						AppLogger.warn(ResultadoServlet.class, "Intento de registrar susto en puerta ajena: monstruo=" + idMonstruo + ", puertaAsignada=" + idPuertaAsignada);
+						response.sendError(HttpServletResponse.SC_FORBIDDEN, "No podes registrar sustos en puertas ajenas.");
+						return;
+					}
+				}
+
 				Resultado res = new Resultado();
 				PuertaAsignada pa = new PuertaAsignada();
 				pa.setId(idPuertaAsignada);
-				
+
 				res.setPuertaAsignada(pa);
 				res.setEnergiaGenerada(energia);
-				res.setFecha(new Date()); 
-				res.setNombreNino("No especificado (Susto Rápido)"); 
+				res.setFecha(new Date());
 
 				cr.Add(res);
-				
-				response.sendRedirect(request.getContextPath() + "/dashboard");
-				return; 
 
+				AppLogger.info(ResultadoServlet.class, "Susto rapido registrado: puertaAsignada=" + idPuertaAsignada + ", energia=" + energia);
+				response.sendRedirect(request.getContextPath() + "/dashboard");
+				return;
 			} catch (Exception e) {
-				e.printStackTrace();
+				AppLogger.error(ResultadoServlet.class, "Error al registrar susto rapido", e);
 				response.sendRedirect(request.getContextPath() + "/dashboard?error=1");
 				return;
 			}
+		}
+
+		if (!"admin".equals(rol)) {
+			response.sendError(HttpServletResponse.SC_FORBIDDEN, "No tenes permisos para crear resultados de esta forma.");
+			return;
 		}
 
 		Resultado r = new Resultado();
 		if (!Fill(request, response, r)) { return; }
 		cr.Add(r);
 
+		AppLogger.info(ResultadoServlet.class, "Resultado creado: puertaAsignada=" + r.getPuertaAsignada().getId() + ", energia=" + r.getEnergiaGenerada());
 		response.sendRedirect(request.getContextPath() + "/resultado");
 	}
 
@@ -136,9 +156,11 @@ public class ResultadoServlet extends HttpServlet {
 			return;
 		}
 
-		if (!Fill(request, response, r)) { return; }
+		java.util.Map<String, String[]> body = util.ServletUtil.parseBody(request);
+		if (!Fill(body, response, r)) { return; }
 		cr.Update(r);
 
+		AppLogger.info(ResultadoServlet.class, "Resultado modificado: id=" + r.getId() + ", energia=" + r.getEnergiaGenerada());
 		response.sendRedirect(request.getContextPath() + "/resultado");
 	}
 
@@ -164,28 +186,20 @@ public class ResultadoServlet extends HttpServlet {
 
 		cr.Delete(id);
 
+		AppLogger.info(ResultadoServlet.class, "Resultado eliminado: id=" + id);
 		response.sendRedirect(request.getContextPath() + "/resultado");
 	}
 
-	private boolean Fill(HttpServletRequest request, HttpServletResponse response, Resultado r) throws IOException {
-		Date fecha = ParseFecha(request.getParameter("fecha"));
-		if (fecha == null) {
-			response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
-			response.getWriter().println("Parameter 'fecha' is required (format yyyy-MM-ddTHH:mm)");
-			return false;
-		}
+	private boolean Fill(java.util.Map<String, String[]> body, HttpServletResponse response, Resultado r) throws IOException {
+		Date fecha = ParseFecha(util.ServletUtil.getParam(body, "fecha"));
+		if (fecha == null) { BadRequest(response, "Parameter 'fecha' is required (format yyyy-MM-ddTHH:mm)"); return false; }
 
-		String nombreNino = request.getParameter("nombre_nino");
-		if (nombreNino == null || nombreNino.isEmpty()) {
-			response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
-			response.getWriter().println("Parameter 'nombre_nino' is required");
-			return false;
-		}
+		Integer idPuertaAsignada = ParsePositiveInt(util.ServletUtil.getParam(body, "id_puerta_asignada"));
+		if (idPuertaAsignada == null) { BadRequest(response, "Parameter 'id_puerta_asignada' is required"); return false; }
 
-		Integer idPuertaAsignada = ParsePositiveInt(request.getParameter("id_puerta_asignada"));
-		if (idPuertaAsignada == null) {
-			response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
-			response.getWriter().println("Parameter 'id_puerta_asignada' is required");
+		Integer energia = util.ServletUtil.parseInt(util.ServletUtil.getParam(body, "energia_generada"));
+		if (energia == null || energia < 0 || energia > 1000) {
+			BadRequest(response, "La energia debe estar entre 0 y 1000.");
 			return false;
 		}
 
@@ -193,18 +207,40 @@ public class ResultadoServlet extends HttpServlet {
 		puertaAsignada.setId(idPuertaAsignada);
 
 		r.setFecha(fecha);
-		r.setNombreNino(nombreNino);
 		r.setPuertaAsignada(puertaAsignada);
-
-		Integer energia = ParsePositiveInt(request.getParameter("energia_generada"));
-		r.setEnergiaGenerada(energia != null ? energia : 0);
+		r.setEnergiaGenerada(energia);
 		return true;
 	}
 
-	private Date ParseFecha(String value) {
-		if (value == null || value.isEmpty()) {
-			return null;
+	private boolean Fill(HttpServletRequest request, HttpServletResponse response, Resultado r) throws IOException {
+		Date fecha = ParseFecha(request.getParameter("fecha"));
+		if (fecha == null) { BadRequest(response, "Parameter 'fecha' is required (format yyyy-MM-ddTHH:mm)"); return false; }
+
+		Integer idPuertaAsignada = ParsePositiveInt(request.getParameter("id_puerta_asignada"));
+		if (idPuertaAsignada == null) { BadRequest(response, "Parameter 'id_puerta_asignada' is required"); return false; }
+
+		Integer energia = util.ServletUtil.parseInt(request.getParameter("energia_generada"));
+		if (energia == null || energia < 0 || energia > 1000) {
+			BadRequest(response, "La energia debe estar entre 0 y 1000.");
+			return false;
 		}
+
+		PuertaAsignada puertaAsignada = new PuertaAsignada();
+		puertaAsignada.setId(idPuertaAsignada);
+
+		r.setFecha(fecha);
+		r.setPuertaAsignada(puertaAsignada);
+		r.setEnergiaGenerada(energia);
+		return true;
+	}
+
+	private void BadRequest(HttpServletResponse response, String message) throws IOException {
+		response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+		response.getWriter().println(message);
+	}
+
+	private Date ParseFecha(String value) {
+		if (value == null || value.isEmpty()) { return null; }
 		String[] patterns = { "yyyy-MM-dd'T'HH:mm", "yyyy-MM-dd'T'HH:mm:ss", "yyyy-MM-dd HH:mm:ss" };
 		for (String pattern : patterns) {
 			try {
@@ -217,9 +253,7 @@ public class ResultadoServlet extends HttpServlet {
 	}
 
 	private Integer ParsePositiveInt(String value) {
-		if (value == null || value.isEmpty()) {
-			return null;
-		}
+		if (value == null || value.isEmpty()) { return null; }
 		try {
 			int parsed = Integer.parseInt(value);
 			return parsed > 0 ? parsed : null;
@@ -240,9 +274,7 @@ public class ResultadoServlet extends HttpServlet {
 
 	private Integer ParseIdText(HttpServletRequest request, HttpServletResponse response) throws IOException {
 		String idParam = request.getParameter("id");
-		if (idParam == null || idParam.isEmpty()) {
-			return 0;
-		}
+		if (idParam == null || idParam.isEmpty()) { return 0; }
 		try {
 			return Integer.parseInt(idParam);
 		} catch (NumberFormatException e) {
@@ -254,9 +286,7 @@ public class ResultadoServlet extends HttpServlet {
 
 	private Integer ParseId(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
 		String idParam = request.getParameter("id");
-		if (idParam == null || idParam.isEmpty()) {
-			return 0;
-		}
+		if (idParam == null || idParam.isEmpty()) { return 0; }
 		try {
 			return Integer.parseInt(idParam);
 		} catch (NumberFormatException e) {
@@ -268,5 +298,4 @@ public class ResultadoServlet extends HttpServlet {
 			return null;
 		}
 	}
-
 }
