@@ -1,6 +1,8 @@
+# Compilación / artefactos Java
 /build/
 /dist/
 /out/
+/target/
 *.class
 *.jar
 *.war
@@ -9,6 +11,8 @@
 *.zip
 *.tar.gz
 *.rar
+
+# IDEs
 .classpath
 .project
 .settings/
@@ -16,10 +20,39 @@
 *.iml
 *.iws
 *.ipr
-target/
-.DS_Store
+.vscode/
+*.swp
+*.swo
+
+# Logs
 *.log
-node_modules/
+logs/
+
+# SO
+.DS_Store
+Thumbs.db
 .metadata/
+
+# Dependencias / herramientas locales
+node_modules/
+/tools/
+
+# Playwright (resultados y reportes, no el código fuente)
 .playwright-cli/
+e2e/test-results/
+e2e/playwright-report/
+e2e/playwright/.cache/
+
+# Python venvs
+venv/
+.venv/
+.env
+
+# Tomcat descargado localmente
+apache-tomcat-*/
+
+# Otros
+*.orig
+*.bak
 dashboard-icons.png
+e2e
