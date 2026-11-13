@@ -13,16 +13,24 @@
 <!-- ========================================== -->
 <div class="card-grid">
   
-  <!-- KPI 1: Rendimiento Crítico -->
+  <!-- KPI 1: Promedio de energía por susto -->
   <article class="card card-metric">
     <header class="card-metric-header">
-      <h2 class="card-metric-title">Sustos bajo la media</h2>
-      <i data-lucide="trending-down" class="icon-md" style="color: #ff4444;" aria-hidden="true"></i>
+      <h2 class="card-metric-title">Promedio de energía por susto</h2>
+      <i data-lucide="trending-up" class="icon-md" style="color: #e3b341;" aria-hidden="true"></i>
     </header>
-    <div class="card-metric-value">${sustosBajos != null ? sustosBajos : 0}</div>
+    <div class="card-metric-value">${promedioMonstruo != null ? promedioMonstruo : 0} <span style="font-size: 1rem; color: #8b949e;">kW</span></div>
     <footer class="card-metric-footer">
       <span class="link" style="color: #8b949e; cursor: default;">
-        Requieren mejora inmediata
+        Media planta: ${promedioPlanta != null ? promedioPlanta : 0} kW ·
+        <c:choose>
+          <c:when test="${promedioMonstruo >= promedioPlanta}">
+            <span style="color: #10b981;">Por encima de la media</span>
+          </c:when>
+          <c:otherwise>
+            <span style="color: #ef4444;">Por debajo de la media</span>
+          </c:otherwise>
+        </c:choose>
       </span>
     </footer>
   </article>
@@ -72,7 +80,7 @@
       <thead>
         <tr style="color: #8b949e; border-bottom: 1px solid #30363d;">
           <th style="padding: 12px 10px; font-weight: 600;">Nº Puerta</th>
-          <th style="padding: 12px 10px; font-weight: 600;">DNI Objetivo</th>
+          <th style="padding: 12px 10px; font-weight: 600;">Nombre del niño</th>
           <th style="padding: 12px 10px; font-weight: 600;">Puesto / Estación</th>
           <th style="padding: 12px 10px; font-weight: 600; text-align: right;">Acción</th>
         </tr>
@@ -85,7 +93,7 @@
               <i data-lucide="door-open" class="icon-sm" style="vertical-align: middle; margin-right: 5px; color: #00ff66;"></i>
               ${puerta.numeroPuerta}
             </td>
-            <td style="padding: 15px 10px; color: #c9d1d9;">${puerta.dniNino}</td>
+            <td style="padding: 15px 10px; color: #c9d1d9;">${puerta.nombreNino}</td>
             <td style="padding: 15px 10px; color: #c9d1d9;">${puerta.nombrePuesto}</td>
             <td style="padding: 15px 10px; text-align: right;">
               <button type="button" onclick="abrirModalSusto('${puerta.idAsignacion}', '${puerta.numeroPuerta}')" class="btn btn-primary">
@@ -133,7 +141,7 @@
 
         <div class="form-group">
           <label for="energia" class="form-label">Energía Recolectada (kW)</label>
-          <input type="number" id="energia" name="energia_generada" class="form-input" required min="1" placeholder="Ej: 150">
+          <input type="number" id="energia" name="energia_generada" class="form-input" required min="0" max="1000" placeholder="Ej: 150">
         </div>
 
         <div class="form-actions mt-4" style="justify-content: flex-end;">

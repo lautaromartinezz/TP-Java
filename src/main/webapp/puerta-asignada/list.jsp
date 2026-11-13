@@ -8,7 +8,7 @@
 <jsp:include page="/WEB-INF/includes/header.jsp" />
 
 <div class="page-header">
-	<h1 class="page-title">Puertas asignadas por dia</h1>
+	<h1 class="page-title">Puertas asignadas por día</h1>
 	<div class="page-actions">
 		<a href="<%= ctx %>/puerta-asignada?new=true" class="btn btn-primary">
 			<i data-lucide="plus" class="icon-sm"></i>
@@ -32,7 +32,7 @@
 %>
 	<div class="empty-state">
 		<i data-lucide="calendar-clock" class="empty-state-icon"></i>
-		<p>No hay puertas asignadas todavia.</p>
+		<p>No hay puertas asignadas todavía.</p>
 	</div>
 <%
 	} else {
@@ -86,9 +86,26 @@
 
 <script>
 	function eliminar(id) {
-		if (!confirm('Eliminar puerta asignada #' + id + '?')) { return; }
-		fetch('<%= ctx %>/puerta-asignada?id=' + id, { method: 'DELETE' })
-			.then(function() { location.href = '<%= ctx %>/puerta-asignada'; });
+		mostrarConfirmacion({
+			titulo: 'Eliminar puerta asignada',
+			mensaje: '¿Eliminar la puerta asignada #' + id + '? Esta acción no se puede deshacer.',
+			textoConfirmar: 'Eliminar',
+			esPeligroso: true,
+			alConfirmar: function() {
+				fetch('<%= ctx %>/puerta-asignada?id=' + id, { method: 'DELETE' })
+					.then(function(res) {
+						if (res.ok || res.redirected) {
+							mostrarExito('Puerta asignada eliminada correctamente.');
+							setTimeout(function() { location.href = '<%= ctx %>/puerta-asignada'; }, 700);
+						} else {
+							return res.text().then(function(msg) {
+								mostrarError(msg || 'No se pudo eliminar la puerta asignada.');
+							});
+						}
+					})
+					.catch(function() { mostrarError('No se pudo conectar con el servidor.'); });
+			}
+		});
 	}
 </script>
 

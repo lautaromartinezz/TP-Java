@@ -1,0 +1,376 @@
+/* Asignacion diaria de sustos - alineada al tema global de la aplicacion */
+
+/* Header: selector de fecha y estado del dia */
+.page-actions .fecha-wrapper {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.375rem 0.75rem;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+}
+
+.fecha-wrapper > i {
+  color: var(--color-accent);
+  flex: 0 0 auto;
+}
+
+.fecha-wrapper input[type="date"] {
+  background: transparent;
+  border: none;
+  color: var(--color-text);
+  font-family: inherit;
+  font-size: 0.95rem;
+  cursor: pointer;
+  color-scheme: dark;
+}
+
+.fecha-wrapper input[type="date"]:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+
+/* Badges de estado del dia */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.375rem 0.75rem;
+  border-radius: 6px;
+  font-weight: 600;
+  font-size: 0.8rem;
+  letter-spacing: 0.03em;
+  border: 1px solid transparent;
+}
+
+.badge-edit {
+  color: #3fb950;
+  background: rgba(63, 185, 80, 0.12);
+  border-color: rgba(63, 185, 80, 0.5);
+}
+
+.badge-read {
+  color: #f85149;
+  background: rgba(248, 81, 73, 0.12);
+  border-color: rgba(248, 81, 73, 0.5);
+}
+
+/* Alertas auxiliares */
+.alert-info {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  background: rgba(0, 255, 102, 0.06);
+  border-color: rgba(0, 255, 102, 0.35);
+  color: var(--color-text);
+}
+
+.alert-success {
+  background: rgba(63, 185, 80, 0.08);
+  border-color: rgba(63, 185, 80, 0.35);
+  color: #3fb950;
+  font-weight: 500;
+  border-left: 4px solid #3fb950;
+}
+
+/* Grid de estaciones */
+.planta-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 1.25rem;
+  padding: 0.5rem 0;
+}
+
+.puesto-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.puesto-title {
+  margin: 0;
+  color: var(--color-accent);
+  font-family: 'Creepster', system-ui;
+  font-size: 1.15rem;
+  font-weight: 400;
+  letter-spacing: 1px;
+}
+
+.puesto-ubicacion {
+  margin: -0.25rem 0 0;
+  color: var(--color-text-2);
+  font-size: 0.85rem;
+}
+
+.puesto-card .form-select {
+  height: 2.25rem;
+}
+
+.puesto-card .form-group {
+  margin: 0;
+}
+
+.btn-agregar-puertas {
+  width: 100%;
+  margin-bottom: 10px;
+  border-style: dashed;
+  border-color: var(--color-border);
+}
+
+.monstruo-asignado {
+  padding: 10px;
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 6px;
+  color: var(--color-text);
+}
+
+.planta-alert {
+  margin-bottom: 20px;
+}
+
+/* Lista de puertas asignadas */
+.lista-puertas {
+  margin-top: 0.5rem;
+  padding: 0.75rem;
+  background: rgba(0, 0, 0, 0.25);
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  min-height: 64px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.375rem;
+}
+
+.lista-vacia {
+  color: var(--color-muted);
+  font-size: 0.85rem;
+  font-style: italic;
+}
+
+.puerta-wrapper {
+  display: inline-block;
+}
+
+.puerta-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  background: var(--color-accent);
+  color: #000;
+  padding: 0.25rem 0.5rem;
+  border-radius: 6px;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.btn-quitar-puerta {
+  background: transparent;
+  border: none;
+  color: #000;
+  cursor: pointer;
+  font-weight: 700;
+  font-size: 1rem;
+  line-height: 1;
+  padding: 0 0.125rem;
+  border-radius: 4px;
+}
+
+.btn-quitar-puerta:hover {
+  color: #7a0000;
+}
+
+.btn-quitar-puerta:focus-visible {
+  outline: 2px solid #000;
+  outline-offset: 2px;
+}
+
+/* Chips de miedos */
+.miedo-chip {
+  display: inline-block;
+  background: rgba(0, 255, 102, 0.12);
+  border: 1px solid rgba(0, 255, 102, 0.45);
+  color: var(--color-text);
+  padding: 0.125rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  margin: 0.125rem;
+}
+
+.miedos-label {
+  display: block;
+  color: var(--color-text-2);
+  font-size: 0.78rem;
+  margin-bottom: 0.25rem;
+}
+
+.miedos-monstruo {
+  min-height: 22px;
+  margin-top: 0.5rem;
+}
+
+/* Estados de compatibilidad (texto + icono, no solo color) */
+.compat-si {
+  color: #3fb950;
+  font-weight: 600;
+}
+
+.compat-si::before {
+  content: "\2713 ";
+}
+
+.compat-no {
+  color: #f85149;
+  font-weight: 600;
+}
+
+.compat-no::before {
+  content: "\2715 ";
+}
+
+.compat-neutro {
+  color: var(--color-text-2);
+}
+
+/* Opciones del modal de puertas */
+.puerta-opcion {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.625rem;
+  margin-bottom: 0.625rem;
+  padding: 0.625rem;
+  border-radius: 8px;
+  border: 1px solid var(--color-border);
+  background: rgba(255, 255, 255, 0.02);
+  cursor: pointer;
+}
+
+.puerta-opcion:hover {
+  border-color: var(--color-muted);
+}
+
+.puerta-opcion.compatible {
+  border-color: rgba(63, 185, 80, 0.5);
+  background: rgba(63, 185, 80, 0.07);
+}
+
+.puerta-opcion.incompatible {
+  border-color: rgba(248, 81, 73, 0.45);
+  background: rgba(248, 81, 73, 0.06);
+  opacity: 0.85;
+  cursor: not-allowed;
+}
+
+.puerta-opcion.sin-nino {
+  border-color: rgba(139, 148, 158, 0.35);
+  background: rgba(139, 148, 158, 0.05);
+  opacity: 0.8;
+  cursor: not-allowed;
+}
+
+.puerta-opcion input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  accent-color: var(--color-accent);
+  flex: 0 0 auto;
+}
+
+.puerta-opcion-titulo {
+  color: var(--color-text);
+}
+
+.puerta-opcion-body {
+  flex: 1;
+}
+
+.puerta-opcion-sub {
+  font-size: 0.85rem;
+  color: var(--color-text-2);
+}
+
+.puerta-opcion-miedos {
+  margin-top: 0.25rem;
+}
+
+/* Modal */
+.modal-content {
+  width: 560px;
+  max-width: 94%;
+}
+
+.modal-help {
+  color: var(--color-text-2);
+  font-size: 0.85rem;
+  margin-bottom: 0.75rem;
+}
+
+.modal-puertas-container {
+  max-height: 340px;
+  overflow-y: auto;
+  padding-right: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.modal-footer {
+  display: flex;
+  gap: 0.5rem;
+  justify-content: flex-end;
+  padding: 0 1.5rem 1.5rem;
+}
+
+.modal-vacio {
+  color: #f85149;
+  padding: 0.75rem;
+  background: rgba(248, 81, 73, 0.08);
+  border-radius: 6px;
+}
+
+/* Footer del formulario */
+.planta-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-top: 1.5rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--color-border);
+}
+
+.planta-resumen {
+  color: var(--color-text-2);
+  font-size: 0.9rem;
+}
+
+.planta-resumen strong {
+  color: var(--color-accent);
+}
+
+.btn-lg {
+  font-size: 1rem;
+  padding: 0.75rem 1.5rem;
+}
+
+/* Modo historial (solo lectura) */
+.puesto-card-read {
+  opacity: 0.85;
+}
+
+.puesto-card-read .puesto-title {
+  color: var(--color-text-2);
+}
+
+/* Responsive */
+@media (max-width: 640px) {
+  .planta-footer {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .planta-footer .btn {
+    width: 100%;
+  }
+}

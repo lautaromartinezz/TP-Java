@@ -10,6 +10,8 @@
   
   if (nombreUsuario == null) nombreUsuario = "Empleado";
   if (rolUsuario == null) rolUsuario = "";
+
+  String pageStylesheet = (String) request.getAttribute("pageStylesheet");
 %>
 <!DOCTYPE html>
 <html>
@@ -20,6 +22,9 @@
 <link rel="preconnect" href="https://rsms.me/">
 <link rel="stylesheet" href="https://rsms.me/inter/inter.css">
 <link rel="stylesheet" href="<%= ctx %>/css/app.css">
+<% if (pageStylesheet != null && !pageStylesheet.isEmpty()) { %>
+<link rel="stylesheet" href="<%= ctx %>/css/<%= pageStylesheet %>">
+<% } %>
 <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js" defer></script>
 </head>
 <body>
@@ -47,7 +52,12 @@
     <% if (rolUsuario.equals("admin")) { %>
     <li>
       <a href="<%= ctx %>/monster" class="app-nav-link <%= path.equals("/monster") ? "active" : "" %>">
-        <i data-lucide="users" class="icon-sm"></i> Monstruos
+        <i data-lucide="users" class="icon-sm"></i> Empleados
+      </a>
+    </li>
+    <li>
+      <a href="<%= ctx %>/nino" class="app-nav-link <%= path.equals("/nino") ? "active" : "" %>">
+        <i data-lucide="baby" class="icon-sm"></i> Niños
       </a>
     </li>
     <li>
@@ -70,18 +80,27 @@
     <!-- ADMIN y OPERARIO -->
     <% if (rolUsuario.equals("admin") || rolUsuario.equals("operario")) { %>
     <li>
+      <a href="<%= ctx %>/asignacion" class="app-nav-link <%= path.equals("/asignacion") ? "active" : "" %>">
+        <i data-lucide="layout-grid" class="icon-sm"></i> Asignación diaria
+      </a>
+    </li>
+    <li>
       <a href="<%= ctx %>/puesto-asignado" class="app-nav-link <%= path.equals("/puesto-asignado") ? "active" : "" %>">
         <i data-lucide="calendar-check" class="icon-sm"></i> Puestos asignados
       </a>
     </li>
     <li>
-      <a href="<%= ctx %>/puerta" class="app-nav-link <%= path.equals("/puerta") ? "active" : "" %>">
-        <i data-lucide="door-open" class="icon-sm"></i> Puertas
-      </a>
-    </li>
-    <li>
       <a href="<%= ctx %>/puerta-asignada" class="app-nav-link <%= path.equals("/puerta-asignada") ? "active" : "" %>">
         <i data-lucide="calendar-clock" class="icon-sm"></i> Puertas asignadas
+      </a>
+    </li>
+    <% } %>
+
+    <!-- ADMIN -->
+    <% if (rolUsuario.equals("admin")) { %>
+    <li>
+      <a href="<%= ctx %>/puerta" class="app-nav-link <%= path.equals("/puerta") ? "active" : "" %>">
+        <i data-lucide="door-open" class="icon-sm"></i> Puertas
       </a>
     </li>
     <% } %>

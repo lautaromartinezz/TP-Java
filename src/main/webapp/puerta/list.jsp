@@ -1,6 +1,7 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
 <%@ page import="java.util.LinkedList" %>
 <%@ page import="entities.Puerta" %>
+<%@ page import="entities.Nino" %>
 <%@ page import="util.HtmlUtil" %>
 <%
 	String ctx = request.getContextPath();
@@ -32,7 +33,7 @@
 %>
 	<div class="empty-state">
 		<i data-lucide="door-open" class="empty-state-icon"></i>
-		<p>No hay puertas cargadas todavia.</p>
+		<p>No hay puertas cargadas todavía.</p>
 	</div>
 <%
 	} else {
@@ -42,17 +43,26 @@
 			<thead>
 				<tr>
 					<th>ID</th>
-					<th>Numero</th>
+					<th>Número</th>
+					<th>Niño asignado</th>
 					<th>Acciones</th>
 				</tr>
 			</thead>
 			<tbody>
 				<%
 					for (Puerta p : puertas) {
+						Nino n = p.getNino();
 				%>
 				<tr>
 					<td><%= p.getId() %></td>
 					<td><%= HtmlUtil.escapeHtml(p.getNumero()) %></td>
+					<td>
+						<% if (n != null) { %>
+							<%= HtmlUtil.escapeHtml(n.getNombre()) %>
+						<% } else { %>
+							<span style="color: #8b949e;">Libre</span>
+						<% } %>
+					</td>
 					<td class="actions">
 						<a href="<%= ctx %>/puerta?id=<%= p.getId() %>" class="btn btn-ghost">
 							<i data-lucide="pencil" class="icon-sm"></i>
@@ -76,9 +86,26 @@
 
 <script>
 	function eliminar(id, numero) {
-		if (!confirm('Eliminar puerta ' + numero + '?')) { return; }
-		fetch('<%= ctx %>/puerta?id=' + id, { method: 'DELETE' })
-			.then(function() { location.href = '<%= ctx %>/puerta'; });
+		mostrarConfirmacion({
+			titulo: 'Eliminar puerta',
+			mensaje: '¿Eliminar la puerta ' + numero + '? Esta acción no se puede deshacer.',
+			textoConfirmar: 'Eliminar',
+			esPeligroso: true,
+			alConfirmar: function() {
+				fetch('<%= ctx %>/puerta?id=' + id, { method: 'DELETE' })
+					.then(function(res) {
+						if (res.ok || res.redirected) {
+							mostrarExito('Puerta eliminada correctamente.');
+							setTimeout(function() { location.href = '<%= ctx %>/puerta'; }, 700);
+						} else {
+							return res.text().then(function(msg) {
+								mostrarError(msg || 'No se pudo eliminar la puerta.');
+							});
+						}
+					})
+					.catch(function() { mostrarError('No se pudo conectar con el servidor.'); });
+			}
+		});
 	}
 </script>
 

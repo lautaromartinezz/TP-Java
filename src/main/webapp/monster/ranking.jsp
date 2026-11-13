@@ -8,7 +8,7 @@
 <jsp:include page="/WEB-INF/includes/header.jsp" />
 
 <div class="page-header">
-	<h1 class="page-title">Monstruos por energia generada</h1>
+	<h1 class="page-title">Monstruos por energía generada</h1>
 	<div class="page-actions">
 		<a href="<%= ctx %>/monster" class="btn btn-ghost">
 			<i data-lucide="arrow-left" class="icon-sm"></i>
@@ -23,7 +23,7 @@
 %>
 	<div class="empty-state">
 		<i data-lucide="trophy" class="empty-state-icon"></i>
-		<p>No hay datos para rankear todavia.</p>
+		<p>No hay datos para rankear todavía.</p>
 	</div>
 <%
 	} else {
@@ -35,7 +35,7 @@
 					<th>#</th>
 					<th>ID</th>
 					<th>Nombre</th>
-					<th>Energia total</th>
+					<th>Energía total</th>
 				</tr>
 			</thead>
 			<tbody>

@@ -37,14 +37,12 @@
                 <i data-lucide="edit" class="icon-sm"></i>
               </a>
               
-              <!-- Formulario Eliminar -->
-              <form action="<%= request.getContextPath() %>/miedo" method="POST" style="display: inline;" onsubmit="return confirm('¿Estás seguro de eliminar el miedo: ${miedo.nombre}?');">
-                <input type="hidden" name="_method" value="DELETE">
-                <input type="hidden" name="id" value="${miedo.id}">
-                <button type="submit" class="btn btn-ghost" style="padding: 4px 8px; color: #ff5555;">
-                  <i data-lucide="trash" class="icon-sm"></i>
-                </button>
-              </form>
+              <!-- Botón Eliminar -->
+              <button type="button" class="btn btn-ghost" aria-label="Eliminar"
+                      style="padding: 4px 8px; color: #ff5555;"
+                      onclick="eliminarMiedo(${miedo.id})">
+                <i data-lucide="trash" class="icon-sm"></i>
+              </button>
               
             </td>
           </tr>
@@ -57,5 +55,30 @@
     </table>
   </div>
 </div>
+
+<script>
+  function eliminarMiedo(id) {
+    mostrarConfirmacion({
+      titulo: 'Eliminar miedo',
+      mensaje: '¿Seguro que queres eliminar este miedo? Esta acción no se puede deshacer.',
+      textoConfirmar: 'Eliminar',
+      esPeligroso: true,
+      alConfirmar: function() {
+        fetch('<%= request.getContextPath() %>/miedo?id=' + id, { method: 'DELETE' })
+          .then(function(res) {
+            if (res.ok || res.redirected) {
+              mostrarExito('Miedo eliminado correctamente.');
+              setTimeout(function() { location.href = '<%= request.getContextPath() %>/miedo'; }, 700);
+            } else {
+              return res.text().then(function(msg) {
+                mostrarError(msg || 'No se pudo eliminar el miedo.');
+              });
+            }
+          })
+          .catch(function() { mostrarError('No se pudo conectar con el servidor.'); });
+      }
+    });
+  }
+</script>
 
 <jsp:include page="/WEB-INF/includes/footer.jsp" />

@@ -14,7 +14,7 @@
       <select id="filtroEstado" class="form-select" style="width: 200px;" onchange="filtrarAsignaciones()">
         <option value="Todas">Mostrar Todas</option>
         <option value="Pendiente">Solo Pendientes (No hechas)</option>
-        <option value="Completada">Solo Completadas (Hechas)</option>
+        <option value="Completado">Solo Completadas (Hechas)</option>
       </select>
     </div>
     <div style="display: flex; gap: 10px; align-items: center;">
@@ -50,7 +50,7 @@
             <!-- Columna Estado (Píldora visual) -->
             <td>
               <c:choose>
-                <c:when test="${asig.estado == 'Completada'}">
+                <c:when test="${asig.estado == 'Completado'}">
                   <span style="background: rgba(0, 255, 102, 0.1); color: var(--color-accent); padding: 4px 8px; border-radius: 4px; font-size: 0.75rem; font-weight: 600;">COMPLETADA</span>
                 </c:when>
                 <c:otherwise>
@@ -66,7 +66,7 @@
             <!-- Columna Energía / Botón Modal -->
             <td style="text-align: right;">
               <c:choose>
-                <c:when test="${asig.estado == 'Completada'}">
+                <c:when test="${asig.estado == 'Completado'}">
                   <span style="color: var(--color-accent); font-weight: bold; font-family: monospace; font-size: 1.1rem;">
                     ${asig.energiaGenerada} kW
                   </span>
@@ -107,7 +107,7 @@
         </p>
         <div class="form-group">
           <label class="form-label">Energía Recolectada (kW)</label>
-          <input type="number" name="energia_generada" class="form-input" required min="1">
+          <input type="number" name="energia_generada" class="form-input" required min="0" max="1000">
         </div>
         <div class="form-actions mt-4" style="justify-content: flex-end;">
           <button type="button" class="btn btn-ghost" onclick="cerrarModalSusto()">Cancelar</button>

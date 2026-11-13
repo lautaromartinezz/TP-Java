@@ -22,7 +22,7 @@
 <div class="card card-form">
 	<form id="form" class="form" method="post" action="<%= ctx %>/puerta-asignada">
 		<div class="form-group">
-			<label class="form-label" for="id_puesto_asignado">Asignacion (monstruo - puesto - fecha)</label>
+			<label class="form-label" for="id_puesto_asignado">Asignación (monstruo - puesto - fecha)</label>
 			<select class="form-select" id="id_puesto_asignado" name="id_puesto_asignado" required>
 				<option value="">-- Seleccione --</option>
 				<%
@@ -77,7 +77,7 @@
 		var idPuerta = document.getElementById('id_puerta').value;
 		if (!idAsignacion || !idPuerta) {
 			var error = document.getElementById('error');
-			error.textContent = 'Seleccione asignacion y puerta';
+			error.textContent = 'Seleccione asignación y puerta';
 			error.hidden = false;
 			return;
 		}

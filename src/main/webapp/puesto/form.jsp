@@ -7,6 +7,7 @@
 	String ctx = request.getContextPath();
 	String nombre = edit ? puesto.getNombre() : "";
 	String descripcion = edit && puesto.getDescripcion() != null ? puesto.getDescripcion() : "";
+	String ubicacion = edit && puesto.getUbicacion() != null ? puesto.getUbicacion() : "";
 %>
 <jsp:include page="/WEB-INF/includes/header.jsp" />
 
@@ -21,7 +22,11 @@
 			<input class="form-input" type="text" id="nombre" name="nombre" value="<%= HtmlUtil.escapeHtml(nombre) %>" required>
 		</div>
 		<div class="form-group">
-			<label class="form-label" for="descripcion">Descripcion</label>
+			<label class="form-label" for="ubicacion">Ubicación física</label>
+			<input class="form-input" type="text" id="ubicacion" name="ubicacion" value="<%= HtmlUtil.escapeHtml(ubicacion) %>" placeholder="Ej: Sector A - Piso 1">
+		</div>
+		<div class="form-group">
+			<label class="form-label" for="descripcion">Descripción</label>
 			<textarea class="form-textarea" id="descripcion" name="descripcion"><%= HtmlUtil.escapeHtml(descripcion) %></textarea>
 		</div>
 		<div class="alert alert-error" id="error" hidden></div>
@@ -44,6 +49,7 @@
 		e.preventDefault();
 		var nombre = document.getElementById('nombre').value;
 		var descripcion = document.getElementById('descripcion').value;
+		var ubicacion = document.getElementById('ubicacion').value;
 		var url = ctx + '/puesto';
 		if (edit) {
 			url += '?id=' + id;
@@ -53,6 +59,7 @@
 			headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
 			body: 'nombre=' + encodeURIComponent(nombre)
 				+ '&descripcion=' + encodeURIComponent(descripcion)
+				+ '&ubicacion=' + encodeURIComponent(ubicacion)
 		}).then(function(res) {
 			if (res.ok || res.redirected) {
 				location.href = ctx + '/puesto';

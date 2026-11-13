@@ -1,106 +1,102 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
+<%@ page import="java.util.LinkedList" %>
+<%@ page import="entities.Monster" %>
+<%@ page import="entities.Miedo" %>
+<%@ page import="entities.Puerta" %>
+<%@ page import="entities.Nino" %>
+<%@ page import="util.HtmlUtil" %>
 <%@ taglib uri="jakarta.tags.core" prefix="c" %>
 <% String ctx = request.getContextPath(); %>
+<% request.setAttribute("pageStylesheet", "asignacion.css"); %>
 
 <jsp:include page="/WEB-INF/includes/header.jsp" />
 
-<style>
-	/* Diseño base de la Planta */
-	.planta-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px; padding: 20px 0; }
-	.puesto-card { background: var(--color-bg, #1e1e2f); border: 1px solid var(--color-border, #3a3f58); border-radius: 12px; padding: 20px; position: relative; box-shadow: 0 4px 6px rgba(0,0,0,0.3); }
-	
-	/* Línea conectora entre tarjetas */
-	.puesto-card:not(:nth-child(3n))::after { content: ''; position: absolute; top: 50%; right: -40px; width: 40px; height: 4px; background: var(--color-border, #3a3f58); z-index: 1; }
-	
-	/* Elementos visuales de las puertas */
-	.lista-puertas { margin-top: 10px; padding: 15px; background: rgba(0,0,0,0.2); border: 1px solid var(--color-border, #3a3f58); border-radius: 6px; min-height: 70px; }
-	.puerta-badge { display: inline-block; background: var(--color-accent, #6366f1); color: #fff; padding: 6px 10px; border-radius: 6px; margin: 3px; font-size: 0.85rem; font-weight: bold; }
-	
-	/* Modal Estilos */
-	.modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 1000; justify-content: center; align-items: center; }
-	.modal-content { background: var(--color-bg, #1e1e2f); padding: 30px; border-radius: 12px; width: 400px; max-width: 90%; border: 1px solid var(--color-border, #3a3f58); box-shadow: 0 10px 25px rgba(0,0,0,0.5); }
-	.modal-header { margin-top: 0; color: var(--color-accent, #6366f1); }
-</style>
-
-<!-- NUEVO ENCABEZADO CON SELECTOR DE FECHA -->
-<div class="page-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px; border-bottom: 1px solid var(--color-border, #3a3f58); padding-bottom: 20px; margin-bottom: 20px;">
-	<div style="display: flex; align-items: center; gap: 20px;">
-		<h1 class="page-title" style="margin: 0;">Planta de Sustos</h1>
-		
-		<!-- Selector de Fecha interactivo -->
-		<div style="display: flex; align-items: center; gap: 10px; background: rgba(255,255,255,0.05); padding: 8px 15px; border-radius: 8px; border: 1px solid var(--color-border, #3a3f58);">
-			<i data-lucide="calendar" style="width: 18px; height: 18px; color: var(--color-accent, #6366f1);"></i>
-			<input type="date" id="buscador-fecha" value="${fechaMostrada}" 
-				   onchange="window.location.href='<%= ctx %>/asignacion?fecha=' + this.value"
-				   style="background: transparent; border: none; color: #fff; font-family: inherit; font-size: 1rem; outline: none; cursor: pointer;">
+<div class="page-header">
+	<h1 class="page-title">Planta de Sustos</h1>
+	<div class="page-actions">
+		<div class="fecha-wrapper">
+			<label for="buscador-fecha" class="visually-hidden">Fecha de asignación</label>
+			<i data-lucide="calendar" aria-hidden="true" class="icon-sm"></i>
+			<input type="date" id="buscador-fecha" name="fecha" value="${fechaMostrada}">
+			<button type="button" id="btn-ir-fecha" class="btn btn-ghost" disabled>Ir</button>
 		</div>
-	</div>
-	
-	<!-- Badges de Estado Visuales -->
-	<div>
 		<c:choose>
 			<c:when test="${esEditable}">
-				<span style="background: rgba(16, 185, 129, 0.2); color: #10b981; border: 1px solid #10b981; padding: 6px 12px; border-radius: 6px; font-weight: bold; font-size: 0.9rem;">
-					<i data-lucide="edit-3" style="width: 14px; height: 14px; margin-right: 4px;"></i> MODO EDICIÓN
-				</span>
+				<span class="badge badge-edit">MODO EDICIÓN</span>
 			</c:when>
 			<c:otherwise>
-				<span style="background: rgba(239, 68, 68, 0.2); color: #ef4444; border: 1px solid #ef4444; padding: 6px 12px; border-radius: 6px; font-weight: bold; font-size: 0.9rem;">
-					<i data-lucide="lock" style="width: 14px; height: 14px; margin-right: 4px;"></i> HISTORIAL DE LECTURA
-				</span>
+				<span class="badge badge-read">HISTORIAL DE LECTURA</span>
 			</c:otherwise>
 		</c:choose>
 	</div>
 </div>
 
 <c:if test="${param.success == 'true'}">
-	<div class="alert alert-success" style="margin-bottom: 20px; color: #4ade80;">Asignaciones registradas correctamente en la base de datos.</div>
+	<div class="alert alert-success planta-alert" role="status">Asignaciones registradas correctamente.</div>
+</c:if>
+<c:if test="${param.compat == 'false'}">
+	<div class="alert alert-error planta-alert" role="alert">Algunas puertas fueron omitidas: el monstruo no comparte ningún miedo con el niño de esas puertas.</div>
 </c:if>
 
-<!-- BIFURCACIÓN DE LA PANTALLA SEGÚN LA FECHA -->
+<div class="alert alert-info planta-alert" role="note">
+	<i data-lucide="info" aria-hidden="true" class="icon-sm"></i>
+	<span>Un monstruo solo puede asignarse a puertas cuyo niño tema al menos uno de sus miedos. Las puertas incompatibles aparecen marcadas y no se pueden seleccionar.</span>
+</div>
+
 <c:choose>
+	<c:when test="${empty puestos}">
+		<div class="empty-state">
+			<i data-lucide="layout-grid" aria-hidden="true" class="empty-state-icon"></i>
+			<p>No hay puestos configurados todavía.</p>
+			<a href="<%= ctx %>/puesto" class="btn btn-primary">Ir a Puestos</a>
+		</div>
+	</c:when>
+
 	<c:when test="${esEditable}">
-		<!-- === MODO HOY (EDITABLE) === -->
 		<form id="form-planta" method="post" action="<%= ctx %>/asignacion">
+			<input type="hidden" name="fecha" value="${fechaMostrada}">
 			<div class="planta-grid">
 				<c:forEach var="puesto" items="${puestos}">
-					<div class="puesto-card">
+					<div class="card puesto-card">
 						<input type="hidden" name="puestosActivos" value="${puesto.id}">
-						<h3 style="margin-top: 0; color: var(--color-accent, #6366f1);">Estación #${puesto.id} - ${puesto.nombre}</h3>
-						
-						<div class="form-group" style="margin-top: 15px;">
-							<label class="form-label">Asignar Monstruo:</label>
-							<select id="select-monster-${puesto.id}" class="form-input select-monster" name="idMonster_${puesto.id}" data-puesto="${puesto.id}" onchange="actualizarMonstruos(this)" required>
+						<h3 class="puesto-title">Estación #${puesto.id} - ${puesto.nombre}</h3>
+						<c:if test="${not empty puesto.ubicacion}">
+							<p class="puesto-ubicacion">${puesto.ubicacion}</p>
+						</c:if>
+
+						<div class="form-group">
+							<label class="form-label" for="select-monster-${puesto.id}">Asignar Monstruo:</label>
+							<select id="select-monster-${puesto.id}" class="form-select select-monster"
+									name="idMonster_${puesto.id}" data-puesto="${puesto.id}"
+									data-valor-anterior="${monstruosDelDia[puesto.id]}"
+									onchange="actualizarMonstruos(this)">
 								<option value="">-- Seleccionar --</option>
 								<c:forEach var="monstruo" items="${monstruos}">
-									<!-- MARCA EL MONSTRUO PRE-SELECCIONADO SI EXISTE EN BD -->
-									<option value="${monstruo.id}" ${monstruosDelDia[puesto.id] == monstruo.id ? 'selected' : ''}>${monstruo.nombre}</option>
+									<option value="${monstruo.id}" ${monstruosDelDia[puesto.id] == monstruo.id ? 'selected' : ''}>${monstruo.nombre} (Legajo ${monstruo.legajo})</option>
 								</c:forEach>
 							</select>
+							<div id="miedos-monster-${puesto.id}" class="miedos-monstruo" aria-live="polite" aria-atomic="true"></div>
 						</div>
-						
-						<div class="form-group" style="margin-top: 15px;">
-							<button type="button" class="btn btn-ghost" onclick="abrirModal(${puesto.id})" style="width: 100%; margin-bottom: 10px; border: 1px dashed var(--color-border, #3a3f58);">
-								<i data-lucide="plus"></i> Agregar Puertas
+
+						<div class="form-group">
+							<button type="button" class="btn btn-ghost btn-agregar-puertas" id="btn-puertas-${puesto.id}" ${empty monstruosDelDia[puesto.id] ? 'disabled' : ''} onclick="abrirModal(${puesto.id})">
+								<i data-lucide="plus" aria-hidden="true" class="icon-sm"></i> Agregar Puertas
 							</button>
-							<div class="lista-puertas" id="lista-puertas-${puesto.id}">
+							<div class="lista-puertas" id="lista-puertas-${puesto.id}" aria-live="polite">
 								<c:choose>
 									<c:when test="${not empty puertasDelDia[puesto.id]}">
 										<c:forEach var="p" items="${puertasDelDia[puesto.id]}">
-											<!-- Contenedor individual que agrupa la vista y el input -->
-											<div class="puerta-wrapper" style="display: inline-block; margin: 3px;">
-												<span class="puerta-badge" style="display: flex; align-items: center; gap: 5px;">
-													<i data-lucide="door-closed" style="width: 12px; height: 12px;"></i> P#${p.numero}
-													<!-- Botón de eliminación directa -->
-													<span style="cursor: pointer; color: #ffaaaa; margin-left: 2px; font-weight: bold; padding: 0 3px;" onclick="removerPuerta(this, '${puesto.id}')" title="Quitar puerta">&times;</span>
+											<div class="puerta-wrapper">
+												<span class="puerta-badge">
+													<i data-lucide="door-closed" aria-hidden="true" class="icon-sm"></i> P#${p.numero}
+													<button type="button" class="btn-quitar-puerta" aria-label="Quitar puerta ${p.numero}" onclick="removerPuerta(this, '${puesto.id}')">&times;</button>
 												</span>
-												<!-- Input que viaja al Servlet -->
 												<input type="hidden" name="puertas_${puesto.id}" value="${p.id}">
 											</div>
 										</c:forEach>
 									</c:when>
 									<c:otherwise>
-										<span style="color: #888; font-size: 0.85rem;">Sin puertas asignadas...</span>
+										<span class="lista-vacia">Sin puertas asignadas...</span>
 									</c:otherwise>
 								</c:choose>
 							</div>
@@ -109,23 +105,35 @@
 				</c:forEach>
 			</div>
 
-			<div style="text-align: right; margin-top: 30px; padding-top: 20px; border-top: 1px solid var(--color-border, #3a3f58);">
-				<button type="submit" class="btn btn-primary" style="font-size: 1.1rem; padding: 12px 30px;">
-					<i data-lucide="save"></i> Confirmar Asignaciones de Planta
+			<div class="planta-footer">
+				<p class="planta-resumen" id="resumen-asignacion">Sin asignaciones todavía.</p>
+				<button type="submit" id="btn-confirmar" class="btn btn-primary btn-lg">
+					<i data-lucide="save" aria-hidden="true" class="icon-sm"></i> Confirmar Asignaciones de Planta
 				</button>
 			</div>
 		</form>
 
-		<!-- El Modal se renderiza solo si es editable -->
-		<div id="puertasModal" style="display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0,0,0,0.8); z-index: 999999; justify-content: center; align-items: center;">
-			<div style="background: #1e1e2f; padding: 30px; border-radius: 12px; width: 400px; max-width: 90%; border: 1px solid #3a3f58; box-shadow: 0 10px 40px rgba(0,0,0,0.9);">
-				<h3 style="margin-top: 0; color: #6366f1;">Seleccionar Puertas</h3>
-				<p style="color: #888; font-size: 0.9rem; margin-bottom: 20px;">Solo se muestran puertas compatibles y disponibles para esta estación.</p>
-				<div id="modal-puertas-container" style="max-height: 250px; overflow-y: auto; margin-bottom: 20px; padding-right: 10px;"></div>
-				<div style="display: flex; gap: 10px; justify-content: flex-end;">
+		<div id="puertasModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modal-titulo">
+			<div class="modal-content">
+				<div class="modal-header">
+					<h3 id="modal-titulo" class="modal-title">Seleccionar Puertas</h3>
+					<button type="button" class="btn-close" id="modal-cerrar" onclick="cerrarModal()" aria-label="Cerrar">
+						<i data-lucide="x" aria-hidden="true" class="icon-sm"></i>
+					</button>
+				</div>
+				<div class="modal-body">
+					<p class="modal-help">
+						Estado de cada puerta:
+						<span class="compat-si">Compatible</span>,
+						<span class="compat-no">Sin miedos en común</span> o
+						<span class="compat-neutro">Sin niño asignado</span>.
+					</p>
+					<div id="modal-puertas-container" class="modal-puertas-container"></div>
+				</div>
+				<div class="modal-footer">
 					<button type="button" class="btn btn-ghost" onclick="cerrarModal()">Cancelar</button>
 					<button type="button" class="btn btn-primary" onclick="guardarPuertas()">
-						<i data-lucide="check"></i> Confirmar Puertas
+						<i data-lucide="check" aria-hidden="true" class="icon-sm"></i> Confirmar Puertas
 					</button>
 				</div>
 			</div>
@@ -133,39 +141,34 @@
 	</c:when>
 
 	<c:otherwise>
-		<!-- === MODO PASADO (SOLO LECTURA) === -->
 		<div class="planta-grid">
 			<c:forEach var="puesto" items="${puestos}">
-				<div class="puesto-card" style="opacity: 0.7; border-color: #555;">
-					<h3 style="margin-top: 0; color: #aaa;">Estación #${puesto.id} - ${puesto.nombre}</h3>
-					
-					<div class="form-group" style="margin-top: 15px;">
+				<div class="card puesto-card puesto-card-read">
+					<h3 class="puesto-title">Estación #${puesto.id} - ${puesto.nombre}</h3>
+					<div class="form-group">
 						<label class="form-label">Monstruo Asignado:</label>
-						<!-- MUESTRA EL MONSTRUO ASIGNADO ESE DÍA -->
-						<div style="padding: 10px; background: rgba(255,255,255,0.05); border-radius: 6px; color: #fff;">
+						<div class="monstruo-asignado">
 							<c:choose>
 								<c:when test="${not empty monstruosDelDia[puesto.id]}">
 									<c:forEach var="m" items="${monstruos}">
-										<c:if test="${m.id == monstruosDelDia[puesto.id]}"><i data-lucide="user" style="width: 16px; height: 16px; margin-right: 5px;"></i> ${m.nombre}</c:if>
+										<c:if test="${m.id == monstruosDelDia[puesto.id]}">${m.nombre}</c:if>
 									</c:forEach>
 								</c:when>
-								<c:otherwise><i data-lucide="user-x" style="width: 16px; height: 16px; margin-right: 5px;"></i> Sin Asignar</c:otherwise>
+								<c:otherwise>Sin Asignar</c:otherwise>
 							</c:choose>
 						</div>
 					</div>
-					
-					<div class="form-group" style="margin-top: 15px;">
+					<div class="form-group">
 						<label class="form-label">Puertas Trabajadas:</label>
 						<div class="lista-puertas">
-							<!-- MUESTRA LAS PUERTAS DE ESE DÍA -->
 							<c:choose>
 								<c:when test="${not empty puertasDelDia[puesto.id]}">
 									<c:forEach var="p" items="${puertasDelDia[puesto.id]}">
-										<span class="puerta-badge"><i data-lucide="door-closed" style="width: 12px; height: 12px; margin-right: 4px;"></i> P#${p.numero}</span>
+										<span class="puerta-badge">P#${p.numero}</span>
 									</c:forEach>
 								</c:when>
 								<c:otherwise>
-									<span style="color: #888; font-size: 0.85rem;">Ninguna puerta asignada</span>
+									<span class="lista-vacia">Ninguna puerta asignada</span>
 								</c:otherwise>
 							</c:choose>
 						</div>
@@ -176,126 +179,399 @@
 	</c:otherwise>
 </c:choose>
 
+<%
+	LinkedList<Monster> monstruos = (LinkedList<Monster>) request.getAttribute("monstruos");
+	LinkedList<Puerta> puertas = (LinkedList<Puerta>) request.getAttribute("puertas");
+%>
 <script>
-	const mapaCompatibles = {
-		<c:forEach var="entry" items="${mapaCompatibles}">
-			"${entry.key}": [
-				<c:forEach var="puerta" items="${entry.value}">
-					{ id: "${puerta.id}", numero: "${puerta.numero}" },
-				</c:forEach>
-			],
-		</c:forEach>
-	};
+	var monstruosData = {};
+	<%
+		if (monstruos != null) {
+			for (Monster m : monstruos) {
+				StringBuilder miedos = new StringBuilder();
+				StringBuilder miedosTexto = new StringBuilder();
+				if (m.getMiedos() != null) {
+					boolean first = true;
+					for (Miedo mie : m.getMiedos()) {
+						if (!first) { miedos.append(","); miedosTexto.append(", "); }
+						first = false;
+						miedos.append(mie.getId());
+						miedosTexto.append(HtmlUtil.escapeJs(mie.getNombre()));
+					}
+				}
+	%>
+	monstruosData['<%= m.getId() %>'] = { nombre: '<%= HtmlUtil.escapeJs(m.getNombre()) %>', miedos: [<%= miedos.toString() %>], miedosTexto: '<%= miedosTexto.toString() %>' };
+	<%
+			}
+		}
+	%>
 
-	let puestoActualModal = null;
+	var puertasData = [];
+	<%
+		if (puertas != null) {
+			for (Puerta p : puertas) {
+				Nino n = p.getNino();
+				String ninoNombre = n != null ? HtmlUtil.escapeJs(n.getNombre()) : "";
+				StringBuilder miedos = new StringBuilder();
+				StringBuilder miedosTexto = new StringBuilder();
+				if (n != null && n.getMiedos() != null) {
+					boolean first = true;
+					for (Miedo mie : n.getMiedos()) {
+						if (!first) { miedos.append(","); miedosTexto.append(", "); }
+						first = false;
+						miedos.append(mie.getId());
+						miedosTexto.append(HtmlUtil.escapeJs(mie.getNombre()));
+					}
+				}
+	%>
+	puertasData.push({ id: '<%= p.getId() %>', numero: '<%= HtmlUtil.escapeJs(p.getNumero()) %>', nino: '<%= ninoNombre %>', miedos: [<%= miedos.toString() %>], miedosTexto: '<%= miedosTexto.toString() %>' });
+	<%
+			}
+		}
+	%>
+
+	var puestoActualModal = null;
+	var focoAnteriorModal = null;
+
+	function miedosDeMonstruo(idMonster) {
+		var m = monstruosData[idMonster];
+		return m ? m.miedos : [];
+	}
+
+	function esCompatible(miedosMonster, miedosNino) {
+		var ninoComoTexto = miedosNino.map(String);
+		for (var i = 0; i < miedosMonster.length; i++) {
+			if (ninoComoTexto.indexOf(String(miedosMonster[i])) !== -1) { return true; }
+		}
+		return false;
+	}
+
+	function pintarMiedosMonstruo(puestoId) {
+		var select = document.getElementById('select-monster-' + puestoId);
+		var cont = document.getElementById('miedos-monster-' + puestoId);
+		if (!select || !cont) { return; }
+		var m = monstruosData[select.value];
+		if (!m) { cont.innerHTML = ''; return; }
+		var texto = '';
+		if (m.miedos.length === 0) {
+			texto = '<span class="compat-no">Sin miedos cargados: no podrá asignarse a ninguna puerta.</span>';
+		} else {
+			(m.miedosTexto || '').split(', ').filter(Boolean).forEach(function (nombre) {
+				texto += '<span class="miedo-chip">' + nombre + '</span>';
+			});
+		}
+		cont.innerHTML = '<span class="miedos-label">Miedos del monstruo:</span>' + texto;
+	}
+
+	function actualizarResumen() {
+		var resumen = document.getElementById('resumen-asignacion');
+		if (!resumen) { return; }
+		var conMonstruo = Array.from(document.querySelectorAll('.select-monster')).filter(function (s) { return s.value !== ''; }).length;
+		var totalPuertas = document.querySelectorAll('.puerta-wrapper').length;
+		if (conMonstruo === 0) {
+			resumen.textContent = 'Sin asignaciones todavía.';
+			return;
+		}
+		resumen.textContent = '';
+		var strong = document.createElement('strong');
+		strong.textContent = conMonstruo + ' puesto(s)';
+		resumen.appendChild(strong);
+		resumen.appendChild(document.createTextNode(' con monstruo asignado y ' + totalPuertas + ' puerta(s) seleccionada(s).'));
+	}
+
+	function actualizarBotonPuertas(select) {
+		if (!select) { return; }
+		var idPuesto = select.getAttribute('data-puesto');
+		var boton = document.getElementById('btn-puertas-' + idPuesto);
+		if (!boton) { return; }
+		var tieneMonstruo = select.value !== '';
+		boton.disabled = !tieneMonstruo;
+		boton.setAttribute('aria-disabled', tieneMonstruo ? 'false' : 'true');
+		boton.title = tieneMonstruo ? '' : 'Selecciona un monstruo para elegir puertas';
+	}
 
 	function actualizarMonstruos(selectCambiado) {
-		const todosLosSelects = document.querySelectorAll('.select-monster');
-		if(todosLosSelects.length === 0) return;
+		var todosLosSelects = document.querySelectorAll('.select-monster');
+		var seleccionados = Array.from(todosLosSelects).map(function (s) { return s.value; }).filter(function (v) { return v !== ''; });
 
-		const seleccionados = Array.from(todosLosSelects).map(s => s.value).filter(v => v !== "");
-
-		todosLosSelects.forEach(select => {
-			Array.from(select.options).forEach(option => {
-				if (option.value === "") return;
+		todosLosSelects.forEach(function (select) {
+			Array.from(select.options).forEach(function (option) {
+				if (option.value === '') { return; }
 				option.disabled = seleccionados.includes(option.value) && select.value !== option.value;
 			});
+			actualizarBotonPuertas(select);
 		});
 
-		if (selectCambiado) {
-			const idPuesto = selectCambiado.getAttribute('data-puesto');
-			document.getElementById('lista-puertas-' + idPuesto).innerHTML = '<span style="color: #888; font-size: 0.85rem;">Sin puertas asignadas...</span>';
+		if (!selectCambiado) { return; }
+
+		var idPuesto = selectCambiado.getAttribute('data-puesto');
+		var lista = document.getElementById('lista-puertas-' + idPuesto);
+		var tienePuertas = lista && lista.querySelectorAll('.puerta-wrapper').length > 0;
+		var valorAnterior = selectCambiado.getAttribute('data-valor-anterior') || '';
+
+		if (tienePuertas) {
+			mostrarConfirmacion({
+				titulo: 'Cambiar de monstruo',
+				mensaje: 'Al cambiar el monstruo se quitarán las puertas asignadas a esta estación.',
+				textoConfirmar: 'Continuar',
+				textoCancelar: 'Cancelar',
+				esPeligroso: true,
+				alConfirmar: function () {
+					lista.innerHTML = '<span class="lista-vacia">Sin puertas asignadas...</span>';
+					selectCambiado.setAttribute('data-valor-anterior', selectCambiado.value);
+					pintarMiedosMonstruo(idPuesto);
+					actualizarResumen();
+				},
+				alCancelar: function () {
+					selectCambiado.value = valorAnterior;
+					actualizarMonstruos();
+					pintarMiedosMonstruo(idPuesto);
+					actualizarResumen();
+					actualizarBotonPuertas(selectCambiado);
+				}
+			});
+			return;
 		}
+
+		selectCambiado.setAttribute('data-valor-anterior', selectCambiado.value);
+		pintarMiedosMonstruo(idPuesto);
+		actualizarResumen();
+	}
+
+	function htmlPuertaBadge(idPuesto, idPuerta, numero) {
+		return '<div class="puerta-wrapper">' +
+			'<span class="puerta-badge">' +
+				'<i data-lucide="door-closed" aria-hidden="true" class="icon-sm"></i> P#' + numero +
+				'<button type="button" class="btn-quitar-puerta" aria-label="Quitar puerta ' + numero + '" onclick="removerPuerta(this, \'' + idPuesto + '\')">&times;</button>' +
+			'</span>' +
+			'<input type="hidden" name="puertas_' + idPuesto + '" value="' + idPuerta + '">' +
+		'</div>';
 	}
 
 	function abrirModal(idPuesto) {
-		const selectMonster = document.getElementById('select-monster-' + idPuesto);
-		if (!selectMonster) return;
+		var selectMonster = document.getElementById('select-monster-' + idPuesto);
+		if (!selectMonster) { return; }
 
-		const idMonster = selectMonster.value;
+		var idMonster = selectMonster.value;
 		if (!idMonster) {
-			alert("Primero debes seleccionar un monstruo para habilitar la elección de puertas.");
+			mostrarAdvertencia('Selecciona un monstruo para elegir puertas compatibles.');
 			return;
 		}
 
 		puestoActualModal = idPuesto;
-		const contenedor = document.getElementById('modal-puertas-container');
-		contenedor.innerHTML = "";
+		focoAnteriorModal = document.activeElement;
 
-		const puertasDelMonstruo = mapaCompatibles[idMonster] || [];
-		
-		const inputsPuertas = document.querySelectorAll('input[name^="puertas_"]');
-		const puertasEnUso = Array.from(inputsPuertas)
-								.filter(input => !input.name.includes('puertas_' + idPuesto))
-								.map(input => String(input.value)); // Forzamos a String
+		var contenedor = document.getElementById('modal-puertas-container');
+		contenedor.innerHTML = '';
 
-		const misPuertasInputs = document.querySelectorAll('input[name="puertas_' + idPuesto + '"]');
-		const misPuertasActuales = Array.from(misPuertasInputs).map(i => String(i.value)); // Forzamos a String
+		var miedosMonster = miedosDeMonstruo(idMonster);
 
-		let mostradas = 0;
-		puertasDelMonstruo.forEach(p => {
-			const idPuertaStr = String(p.id); // Forzamos a String
-			if (!puertasEnUso.includes(idPuertaStr)) {
-				const isChecked = misPuertasActuales.includes(idPuertaStr) ? "checked" : "";
-				contenedor.innerHTML += 
-					'<label style="display: flex; align-items: center; gap: 10px; margin-bottom: 12px; cursor: pointer; color: var(--color-text, #e0e0e0);">' +
-						'<input type="checkbox" class="chk-modal-puerta" value="' + idPuertaStr + '" data-numero="' + p.numero + '" ' + isChecked + ' style="width: 18px; height: 18px; accent-color: var(--color-accent, #6366f1);">' +
-						'Puerta #' + p.numero +
-					'</label>';
-				mostradas++;
+		var inputsPuertas = document.querySelectorAll('input[name^="puertas_"]');
+		var puertasEnUso = Array.from(inputsPuertas)
+			.filter(function (input) { return input.name !== 'puertas_' + idPuesto; })
+			.map(function (input) { return String(input.value); });
+
+		var misPuertasInputs = document.querySelectorAll('input[name="puertas_' + idPuesto + '"]');
+		var misPuertasActuales = Array.from(misPuertasInputs).map(function (i) { return String(i.value); });
+
+		var partes = [];
+		var mostradas = 0;
+
+		puertasData.forEach(function (p) {
+			var idPuertaStr = String(p.id);
+			if (puertasEnUso.includes(idPuertaStr)) { return; }
+
+			var clase = 'sin-nino';
+			var estadoClase = 'compat-neutro';
+			var estadoTexto = 'Sin niño asignado';
+			var habilitada = false;
+
+			if (p.nino) {
+				var compatible = esCompatible(miedosMonster, p.miedos);
+				habilitada = compatible;
+				if (compatible) {
+					clase = 'compatible';
+					estadoClase = 'compat-si';
+					estadoTexto = 'Compatible';
+				} else {
+					clase = 'incompatible';
+					estadoClase = 'compat-no';
+					estadoTexto = 'Sin miedos en común';
+				}
 			}
+
+			var isChecked = misPuertasActuales.includes(idPuertaStr) ? 'checked' : '';
+			var disabled = habilitada ? '' : 'disabled';
+			var miedosTexto = p.nino ? (p.miedosTexto || 'Sin miedos cargados') : '-';
+			var chips = miedosTexto.split(', ').filter(Boolean).map(function (m) {
+				return '<span class="miedo-chip">' + m + '</span>';
+			}).join('');
+
+			partes.push(
+				'<label class="puerta-opcion ' + clase + '">' +
+					'<input type="checkbox" class="chk-modal-puerta" value="' + idPuertaStr + '" data-numero="' + p.numero + '" ' + isChecked + ' ' + disabled + '>' +
+					'<div class="puerta-opcion-body">' +
+						'<div class="puerta-opcion-titulo"><strong>Puerta #' + p.numero + '</strong> &middot; <span class="' + estadoClase + '">' + estadoTexto + '</span></div>' +
+						'<div class="puerta-opcion-sub">Niño: ' + (p.nino || 'Sin asignar') + '</div>' +
+						'<div class="puerta-opcion-miedos">' + chips + '</div>' +
+					'</div>' +
+				'</label>'
+			);
+			mostradas++;
 		});
 
-		if (mostradas === 0) {
-			contenedor.innerHTML = "<p style='color:#ff5555; padding: 10px; background: rgba(255,85,85,0.1); border-radius: 6px;'>No hay puertas compatibles disponibles.</p>";
+		contenedor.innerHTML = mostradas === 0
+			? '<p class="modal-vacio">No hay puertas disponibles para mostrar.</p>'
+			: partes.join('');
+
+		var modal = document.getElementById('puertasModal');
+		modal.classList.add('active');
+		document.addEventListener('keydown', manejarTeclaModal);
+		var cerrar = document.getElementById('modal-cerrar');
+		if (cerrar) { cerrar.focus(); }
+	}
+
+	function manejarTeclaModal(e) {
+		if (e.key === 'Escape') {
+			cerrarModal();
+			return;
 		}
-		
-		document.getElementById('puertasModal').style.display = 'flex';
+		if (e.key !== 'Tab') { return; }
+
+		var modal = document.getElementById('puertasModal');
+		if (!modal) { return; }
+		var focables = Array.from(modal.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'))
+			.filter(function (el) { return !el.disabled; });
+		if (focables.length === 0) { return; }
+
+		var primero = focables[0];
+		var ultimo = focables[focables.length - 1];
+		if (e.shiftKey && document.activeElement === primero) {
+			e.preventDefault();
+			ultimo.focus();
+		} else if (!e.shiftKey && document.activeElement === ultimo) {
+			e.preventDefault();
+			primero.focus();
+		}
 	}
 
 	function cerrarModal() {
-		document.getElementById('puertasModal').style.display = 'none';
+		var modal = document.getElementById('puertasModal');
+		if (modal) { modal.classList.remove('active'); }
+		document.removeEventListener('keydown', manejarTeclaModal);
+		if (focoAnteriorModal && typeof focoAnteriorModal.focus === 'function') {
+			focoAnteriorModal.focus();
+		}
+		focoAnteriorModal = null;
 		puestoActualModal = null;
 	}
+
 	function guardarPuertas() {
-		const checkboxes = document.querySelectorAll('.chk-modal-puerta:checked');
-		const listaUI = document.getElementById('lista-puertas-' + puestoActualModal);
+		if (puestoActualModal == null) { return; }
+		var idPuesto = puestoActualModal;
+		var checkboxes = document.querySelectorAll('.chk-modal-puerta:checked');
+		var listaUI = document.getElementById('lista-puertas-' + idPuesto);
 
-		listaUI.innerHTML = ""; 
+		var html = '';
+		checkboxes.forEach(function (chk) {
+			html += htmlPuertaBadge(idPuesto, chk.value, chk.getAttribute('data-numero'));
+		});
 
-		if (checkboxes.length === 0) {
-			listaUI.innerHTML = '<span style="color: #888; font-size: 0.85rem;">Sin puertas asignadas...</span>';
-		} else {
-			let htmlTemporal = "";
-			checkboxes.forEach(chk => {
-				htmlTemporal += '<div class="puerta-wrapper" style="display: inline-block; margin: 3px;">';
-				htmlTemporal += '<span class="puerta-badge" style="display: flex; align-items: center; gap: 5px;">';
-				htmlTemporal += '<i data-lucide="door-closed" style="width: 12px; height: 12px;"></i> P#' + chk.getAttribute('data-numero');
-				htmlTemporal += '<span style="cursor: pointer; color: #ffaaaa; margin-left: 2px; font-weight: bold; padding: 0 3px;" onclick="removerPuerta(this, \'' + puestoActualModal + '\')" title="Quitar puerta">&times;</span>';
-				htmlTemporal += '</span>';
-				htmlTemporal += '<input type="hidden" name="puertas_' + puestoActualModal + '" value="' + chk.value + '">';
-				htmlTemporal += '</div>';
-			});
-			listaUI.innerHTML = htmlTemporal;
-			if(typeof lucide !== 'undefined') lucide.createIcons();
-		}
+		listaUI.innerHTML = html || '<span class="lista-vacia">Sin puertas asignadas...</span>';
+		if (typeof lucide !== 'undefined') { lucide.createIcons(); }
+		actualizarResumen();
 		cerrarModal();
 	}
 
-	// NUEVA FUNCIÓN: Aniquila la puerta del HTML al instante
 	function removerPuerta(botonCruz, idPuesto) {
-		const wrapper = botonCruz.closest('.puerta-wrapper');
-		if (wrapper) {
-			wrapper.remove(); // Borra el dibujito y el input oculto de un solo golpe
+		var wrapper = botonCruz.closest('.puerta-wrapper');
+		if (wrapper) { wrapper.remove(); }
+
+		var listaUI = document.getElementById('lista-puertas-' + idPuesto);
+		if (listaUI && listaUI.querySelectorAll('.puerta-wrapper').length === 0) {
+			listaUI.innerHTML = '<span class="lista-vacia">Sin puertas asignadas...</span>';
 		}
-		
-		const listaUI = document.getElementById('lista-puertas-' + idPuesto);
-		if(listaUI.querySelectorAll('.puerta-wrapper').length === 0) {
-			listaUI.innerHTML = '<span style="color: #888; font-size: 0.85rem;">Sin puertas asignadas...</span>';
-		}
+		actualizarResumen();
 	}
-	document.addEventListener('DOMContentLoaded', function() {
+
+	document.addEventListener('DOMContentLoaded', function () {
 		actualizarMonstruos();
+		document.querySelectorAll('.select-monster').forEach(function (s) {
+			pintarMiedosMonstruo(s.getAttribute('data-puesto'));
 		});
+		actualizarResumen();
+
+		var inputFecha = document.getElementById('buscador-fecha');
+		var btnIr = document.getElementById('btn-ir-fecha');
+		if (inputFecha && btnIr) {
+			inputFecha.addEventListener('change', function () { btnIr.disabled = false; });
+			btnIr.addEventListener('click', function () {
+				window.location.href = '<%= ctx %>/asignacion?fecha=' + encodeURIComponent(inputFecha.value);
+			});
+		}
+
+		var modal = document.getElementById('puertasModal');
+		if (modal) {
+			modal.addEventListener('click', function (e) {
+				if (e.target === modal) { cerrarModal(); }
+			});
+		}
+
+		function restaurarBotonConfirmar() {
+			var btn = document.getElementById('btn-confirmar');
+			if (!btn) { return; }
+			btn.disabled = false;
+			btn.innerHTML = '<i data-lucide="save" aria-hidden="true" class="icon-sm"></i> Confirmar Asignaciones de Planta';
+			if (typeof lucide !== 'undefined') { lucide.createIcons(); }
+		}
+
+		var formPlanta = document.getElementById('form-planta');
+		if (formPlanta) {
+			formPlanta.addEventListener('submit', function (evento) {
+				evento.preventDefault();
+				var btn = document.getElementById('btn-confirmar');
+				if (btn) {
+					btn.disabled = true;
+					btn.innerHTML = 'Guardando...';
+				}
+
+				fetch(formPlanta.action, {
+					method: 'POST',
+					headers: {
+						'Accept': 'application/json',
+						'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8',
+						'X-Requested-With': 'XMLHttpRequest'
+					},
+					body: new URLSearchParams(new FormData(formPlanta)).toString()
+				})
+					.then(function (res) {
+						var tipo = res.headers.get('Content-Type') || '';
+						if (tipo.indexOf('application/json') !== -1) {
+							return res.json().then(function (data) { return { ok: res.ok, data: data }; });
+						}
+						return res.text().then(function (texto) {
+							return { ok: res.ok, data: { ok: res.ok, error: texto } };
+						});
+					})
+					.then(function (resultado) {
+						var data = resultado.data || {};
+						if (resultado.ok && data.ok !== false) {
+							mostrarExito('Asignaciones guardadas correctamente.');
+							if (data.huboIncompatibles) {
+								mostrarAdvertencia('Algunas puertas fueron omitidas por incompatibilidad de miedos.');
+							}
+							setTimeout(function () { window.location.reload(); }, 900);
+						} else {
+							mostrarError(data.error || 'No se pudieron guardar las asignaciones.');
+							restaurarBotonConfirmar();
+						}
+					})
+					.catch(function () {
+						mostrarError('No se pudo conectar con el servidor.');
+						restaurarBotonConfirmar();
+					});
+			});
+		}
+	});
 </script>
 <jsp:include page="/WEB-INF/includes/footer.jsp" />

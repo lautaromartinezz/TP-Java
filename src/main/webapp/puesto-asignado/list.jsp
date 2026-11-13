@@ -12,7 +12,7 @@
 	<div class="page-actions">
 		<a href="<%= ctx %>/puesto-asignado?new=true" class="btn btn-primary">
 			<i data-lucide="plus" class="icon-sm"></i>
-			Nueva asignacion
+			Nueva asignación
 		</a>
 	</div>
 </div>
@@ -32,7 +32,7 @@
 %>
 	<div class="empty-state">
 		<i data-lucide="calendar-check" class="empty-state-icon"></i>
-		<p>No hay monstruos asignados a puestos todavia.</p>
+		<p>No hay monstruos asignados a puestos todavía.</p>
 	</div>
 <%
 	} else {
@@ -80,9 +80,26 @@
 
 <script>
 	function eliminar(id) {
-		if (!confirm('Eliminar asignacion #' + id + '?')) { return; }
-		fetch('<%= ctx %>/puesto-asignado?id=' + id, { method: 'DELETE' })
-			.then(function() { location.href = '<%= ctx %>/puesto-asignado'; });
+		mostrarConfirmacion({
+			titulo: 'Eliminar asignación',
+			mensaje: '¿Eliminar la asignación #' + id + '? Esta acción no se puede deshacer.',
+			textoConfirmar: 'Eliminar',
+			esPeligroso: true,
+			alConfirmar: function() {
+				fetch('<%= ctx %>/puesto-asignado?id=' + id, { method: 'DELETE' })
+					.then(function(res) {
+						if (res.ok || res.redirected) {
+							mostrarExito('Asignación eliminada correctamente.');
+							setTimeout(function() { location.href = '<%= ctx %>/puesto-asignado'; }, 700);
+						} else {
+							return res.text().then(function(msg) {
+								mostrarError(msg || 'No se pudo eliminar la asignación.');
+							});
+						}
+					})
+					.catch(function() { mostrarError('No se pudo conectar con el servidor.'); });
+			}
+		});
 	}
 </script>
 

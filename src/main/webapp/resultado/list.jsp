@@ -14,7 +14,7 @@
 	<div class="page-actions">
 		<a href="<%= ctx %>/resultado?asustar=true" class="btn btn-ghost">
 			<i data-lucide="ghost" class="icon-sm"></i>
-			Asustar a un nino
+			Asustar a un niño
 		</a>
 		<a href="<%= ctx %>/resultado?new=true" class="btn btn-primary">
 			<i data-lucide="plus" class="icon-sm"></i>
@@ -38,7 +38,7 @@
 %>
 	<div class="empty-state">
 		<i data-lucide="file-text" class="empty-state-icon"></i>
-		<p>No hay resultados cargados todavia.</p>
+		<p>No hay resultados cargados todavía.</p>
 	</div>
 <%
 	} else {
@@ -49,11 +49,11 @@
 				<tr>
 					<th>ID</th>
 					<th>Fecha</th>
-					<th>Nino</th>
+					<th>Niño</th>
 					<th>Monstruo</th>
 					<th>Puesto</th>
 					<th>Puerta</th>
-					<th>Energia</th>
+					<th>Energía</th>
 					<th>Acciones</th>
 				</tr>
 			</thead>
@@ -65,11 +65,13 @@
 						String monstruo = pa != null && pa.getMonster() != null ? pa.getMonster().getNombre() : "";
 						String puesto = pa != null && pa.getPuesto() != null ? pa.getPuesto().getNombre() : "";
 						String puerta = da != null && da.getPuerta() != null ? da.getPuerta().getNumero() : "";
+						String nino = da != null && da.getPuerta() != null && da.getPuerta().getNino() != null
+								? da.getPuerta().getNino().getNombre() : "";
 				%>
 				<tr>
 					<td><%= r.getId() %></td>
 					<td><%= r.getFechaFormateada() %></td>
-					<td><%= HtmlUtil.escapeHtml(r.getNombreNino()) %></td>
+					<td><%= HtmlUtil.escapeHtml(nino) %></td>
 					<td><%= HtmlUtil.escapeHtml(monstruo) %></td>
 					<td><%= HtmlUtil.escapeHtml(puesto) %></td>
 					<td><%= HtmlUtil.escapeHtml(puerta) %></td>
@@ -97,9 +99,26 @@
 
 <script>
 	function eliminar(id) {
-		if (!confirm('Eliminar resultado #' + id + '?')) { return; }
-		fetch('<%= ctx %>/resultado?id=' + id, { method: 'DELETE' })
-			.then(function() { location.href = '<%= ctx %>/resultado'; });
+		mostrarConfirmacion({
+			titulo: 'Eliminar resultado',
+			mensaje: '¿Eliminar el resultado #' + id + '? Esta acción no se puede deshacer.',
+			textoConfirmar: 'Eliminar',
+			esPeligroso: true,
+			alConfirmar: function() {
+				fetch('<%= ctx %>/resultado?id=' + id, { method: 'DELETE' })
+					.then(function(res) {
+						if (res.ok || res.redirected) {
+							mostrarExito('Resultado eliminado correctamente.');
+							setTimeout(function() { location.href = '<%= ctx %>/resultado'; }, 700);
+						} else {
+							return res.text().then(function(msg) {
+								mostrarError(msg || 'No se pudo eliminar el resultado.');
+							});
+						}
+					})
+					.catch(function() { mostrarError('No se pudo conectar con el servidor.'); });
+			}
+		});
 	}
 </script>
 

@@ -32,7 +32,7 @@
 %>
 	<div class="empty-state">
 		<i data-lucide="briefcase" class="empty-state-icon"></i>
-		<p>No hay puestos cargados todavia.</p>
+		<p>No hay puestos cargados todavía.</p>
 	</div>
 <%
 	} else {
@@ -43,7 +43,8 @@
 				<tr>
 					<th>ID</th>
 					<th>Nombre</th>
-					<th>Descripcion</th>
+					<th>Ubicación</th>
+					<th>Descripción</th>
 					<th>Acciones</th>
 				</tr>
 			</thead>
@@ -54,6 +55,7 @@
 				<tr>
 					<td><%= p.getId() %></td>
 					<td><%= HtmlUtil.escapeHtml(p.getNombre()) %></td>
+					<td><%= HtmlUtil.escapeHtml(p.getUbicacion()) %></td>
 					<td><%= HtmlUtil.escapeHtml(p.getDescripcion()) %></td>
 					<td class="actions">
 						<a href="<%= ctx %>/puesto?id=<%= p.getId() %>" class="btn btn-ghost">
@@ -78,9 +80,26 @@
 
 <script>
 	function eliminar(id, nombre) {
-		if (!confirm('Eliminar ' + nombre + '?')) { return; }
-		fetch('<%= ctx %>/puesto?id=' + id, { method: 'DELETE' })
-			.then(function() { location.href = '<%= ctx %>/puesto'; });
+		mostrarConfirmacion({
+			titulo: 'Eliminar puesto',
+			mensaje: '¿Eliminar ' + nombre + '? Esta acción no se puede deshacer.',
+			textoConfirmar: 'Eliminar',
+			esPeligroso: true,
+			alConfirmar: function() {
+				fetch('<%= ctx %>/puesto?id=' + id, { method: 'DELETE' })
+					.then(function(res) {
+						if (res.ok || res.redirected) {
+							mostrarExito('Puesto eliminado correctamente.');
+							setTimeout(function() { location.href = '<%= ctx %>/puesto'; }, 700);
+						} else {
+							return res.text().then(function(msg) {
+								mostrarError(msg || 'No se pudo eliminar el puesto.');
+							});
+						}
+					})
+					.catch(function() { mostrarError('No se pudo conectar con el servidor.'); });
+			}
+		});
 	}
 </script>
 

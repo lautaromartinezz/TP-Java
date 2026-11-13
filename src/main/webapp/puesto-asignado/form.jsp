@@ -17,7 +17,7 @@
 <jsp:include page="/WEB-INF/includes/header.jsp" />
 
 <div class="page-header">
-	<h1 class="page-title"><%= edit ? "Editar asignacion #" + asignacion.getId() : "Nueva asignacion" %></h1>
+	<h1 class="page-title"><%= edit ? "Editar asignación #" + asignacion.getId() : "Nueva asignación" %></h1>
 </div>
 
 <div class="card card-form">
