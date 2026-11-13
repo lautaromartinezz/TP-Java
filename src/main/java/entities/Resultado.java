@@ -7,12 +7,11 @@ public class Resultado {
 	private int id;
 	private Date fecha;
 	private int energiaGenerada;
-	private String nombreNino;
 	private PuertaAsignada puertaAsignada;
 
 	public int getId() {
 		return id;
-	} 
+	}
 	public void setId(int id) {
 		this.id = id;
 	}
@@ -27,12 +26,6 @@ public class Resultado {
 	}
 	public void setEnergiaGenerada(int energiaGenerada) {
 		this.energiaGenerada = energiaGenerada;
-	}
-	public String getNombreNino() {
-		return nombreNino;
-	}
-	public void setNombreNino(String nombreNino) {
-		this.nombreNino = nombreNino;
 	}
 	public PuertaAsignada getPuertaAsignada() {
 		return puertaAsignada;
@@ -54,6 +47,6 @@ public class Resultado {
 	@Override
 	public String toString() {
 		return "\nResultado [id=" + id + ", fecha=" + fecha + ", energiaGenerada=" + energiaGenerada
-				+ ", nombreNino=" + nombreNino + ", puertaAsignada=" + puertaAsignada + "]";
+				+ ", puertaAsignada=" + puertaAsignada + "]";
 	}
 }

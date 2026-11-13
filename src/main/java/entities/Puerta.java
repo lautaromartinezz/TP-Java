@@ -3,6 +3,7 @@ package entities;
 public class Puerta {
 	private int id;
 	private String numero;
+	private Nino nino;
 
 	public int getId() {
 		return id;
@@ -15,6 +16,12 @@ public class Puerta {
 	}
 	public void setNumero(String numero) {
 		this.numero = numero;
+	}
+	public Nino getNino() {
+		return nino;
+	}
+	public void setNino(Nino nino) {
+		this.nino = nino;
 	}
 
 	@Override

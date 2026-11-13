@@ -1,9 +1,9 @@
 package dto;
 
 public class AsignacionMonstruoDTO {
-	private int idAsignacion;
+    private int idAsignacion;
     private String numeroPuerta;
-    private String dniNino; 
+    private String nombreNino; 
     private String nombrePuesto;
     private Integer energiaGenerada; 
     private String estado; 
@@ -17,8 +17,8 @@ public class AsignacionMonstruoDTO {
     public String getNumeroPuerta() { return numeroPuerta; }
     public void setNumeroPuerta(String numeroPuerta) { this.numeroPuerta = numeroPuerta; }
 
-    public String getDniNino() { return dniNino; }
-    public void setDniNino(String dniNino) { this.dniNino = dniNino; }
+    public String getNombreNino() { return nombreNino; }
+    public void setNombreNino(String nombreNino) { this.nombreNino = nombreNino; }
 
     public String getNombrePuesto() { return nombrePuesto; }
     public void setNombrePuesto(String nombrePuesto) { this.nombrePuesto = nombrePuesto; }
