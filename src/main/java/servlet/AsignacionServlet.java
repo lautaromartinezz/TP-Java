@@ -35,18 +35,27 @@ public class AsignacionServlet extends HttpServlet {
 		LocalDate fechaSolicitada = (fechaParam != null && !fechaParam.isEmpty()) ? LocalDate.parse(fechaParam) : LocalDate.now();
 		LocalDate hoy = LocalDate.now();
 
-		boolean esEditable = fechaSolicitada.isEqual(hoy);
+		java.sql.Date sqlFecha = java.sql.Date.valueOf(fechaSolicitada);
+		java.util.HashMap<Integer, Integer> monstruosDelDia = cpa.getMonstruosDelDia(sqlFecha);
+		java.util.HashMap<Integer, java.util.LinkedList<Puerta>> puertasDelDia = cpa.getPuertasDelDia(sqlFecha);
+
+		boolean esHoy = fechaSolicitada.isEqual(hoy);
+		boolean yaTieneAsignaciones = !monstruosDelDia.isEmpty();
+		boolean pidioEditar = "true".equals(request.getParameter("editar"));
+
+		boolean esEditable = esHoy && (!yaTieneAsignaciones || pidioEditar);
 
 		request.setAttribute("fechaMostrada", fechaSolicitada.toString());
+		request.setAttribute("esHoy", esHoy);
 		request.setAttribute("esEditable", esEditable);
 
 		request.setAttribute("puestos", cpuesto.GetAll());
 		request.setAttribute("monstruos", cmonster.GetAll());
 		request.setAttribute("puertas", cpuerta.GetAll());
 
-		java.sql.Date sqlFecha = java.sql.Date.valueOf(fechaSolicitada);
-		request.setAttribute("monstruosDelDia", cpa.getMonstruosDelDia(sqlFecha));
-		request.setAttribute("puertasDelDia", cpa.getPuertasDelDia(sqlFecha));
+		request.setAttribute("monstruosDelDia", monstruosDelDia);
+		request.setAttribute("puertasDelDia", puertasDelDia);
+		request.setAttribute("puertasConResultado", cpa.getPuertasConResultadoDelDia(sqlFecha));
 
 		request.getRequestDispatcher("/asignacion/planta.jsp").forward(request, response);
 	}
@@ -83,12 +92,16 @@ public class AsignacionServlet extends HttpServlet {
 						pa.setFecha(fechaSql);
 
 						AppLogger.info(AsignacionServlet.class, "Evaluando puesto " + idPuestoStr + " para monstruo " + idMonster);
-
 						int idGuardado = cpa.UpdateMonstruo(pa);
 
 						if (idGuardado > 0) {
-							AppLogger.info(AsignacionServlet.class, "El puesto ya existia. Monstruo actualizado. ID: " + idGuardado);
 							pa.setId(idGuardado);
+		
+							PuestoAsignado paReal = cpa.GetOne(idGuardado);
+							if (paReal != null && paReal.getMonster() != null) {
+								idMonster = paReal.getMonster().getId();
+							}
+							AppLogger.info(AsignacionServlet.class, "El puesto ya existia. ID: " + idGuardado);
 						} else {
 							if (cpa.AsignacionValida(pa)) {
 								AppLogger.info(AsignacionServlet.class, "Nueva asignacion del dia. Creando puesto...");
@@ -99,34 +112,35 @@ public class AsignacionServlet extends HttpServlet {
 							}
 						}
 
+	
 						if (pa.getId() > 0) {
-							cda.DeleteByPuestoAsignado(pa.getId());
-
-							if (puertasSeleccionadas != null && puertasSeleccionadas.length > 0) {
-								java.util.HashSet<String> puertasUnicas = new java.util.HashSet<>();
+							java.util.HashSet<Integer> puertasUnicas = new java.util.HashSet<>();
+							if (puertasSeleccionadas != null) {
 								for (String idp : puertasSeleccionadas) {
-									puertasUnicas.add(idp);
+									puertasUnicas.add(Integer.parseInt(idp));
+								}
+							}
+
+							cda.eliminarPuertasSinResultado(pa.getId(), puertasUnicas);
+
+							for (int idPuertaInt : puertasUnicas) {
+								if (cda.existePuertaEnPuesto(pa.getId(), idPuertaInt)) {
+									continue;
+								}
+								if (!cpuerta.esCompatible(idMonster, idPuertaInt)) {
+									huboIncompatibles = true;
+									AppLogger.warn(AsignacionServlet.class, "Puerta " + idPuertaInt + " omitida: el monstruo " + idMonster + " no comparte miedos con el nino.");
+									continue;
 								}
 
-								for (String idPuerta : puertasUnicas) {
-									int idPuertaInt = Integer.parseInt(idPuerta);
-									if (!cpuerta.esCompatible(idMonster, idPuertaInt)) {
-										huboIncompatibles = true;
-										AppLogger.warn(AsignacionServlet.class, "Puerta " + idPuertaInt + " omitida: el monstruo " + idMonster + " no comparte miedos con el nino.");
-										continue;
-									}
+								PuertaAsignada da = new PuertaAsignada();
+								Puerta puerta = new Puerta();
+								puerta.setId(idPuertaInt);
 
-									PuertaAsignada da = new PuertaAsignada();
-									Puerta puerta = new Puerta();
-									puerta.setId(idPuertaInt);
+								da.setPuestoAsignado(pa);
+								da.setPuerta(puerta);
 
-									da.setPuestoAsignado(pa);
-									da.setPuerta(puerta);
-
-									cda.Add(da);
-								}
-							} else {
-								AppLogger.info(AsignacionServlet.class, "Se guardo el puesto sin puertas asignadas.");
+								cda.Add(da);
 							}
 						}
 					}

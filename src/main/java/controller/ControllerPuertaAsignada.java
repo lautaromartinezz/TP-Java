@@ -36,6 +36,13 @@ public class ControllerPuertaAsignada {
 	public PuertaAsignada GetOne(int id){
 		return dda.GetOne(id);
 	}
+	public void eliminarPuertasSinResultado(int idPuestoAsignado, java.util.Set<Integer> puertasMantener) {
+		dda.eliminarPuertasSinResultado(idPuestoAsignado, puertasMantener);
+	}
+
+	public boolean existePuertaEnPuesto(int idPuestoAsignado, int idPuerta) {
+		return dda.existePuertaEnPuesto(idPuestoAsignado, idPuerta);
+	}
 
 	public boolean AsignacionValida(PuertaAsignada da) {
 		return !dda.Exists(da.getPuestoAsignado().getId(), da.getPuerta().getId(), da.getId());

@@ -24,6 +24,12 @@
 			<c:when test="${esEditable}">
 				<span class="badge badge-edit">MODO EDICIÓN</span>
 			</c:when>
+			<c:when test="${esHoy}">
+				<span class="badge badge-success">CONFIRMADO</span>
+				<a href="<%= ctx %>/asignacion?fecha=${fechaMostrada}&editar=true" class="btn btn-primary">
+					<i data-lucide="pencil" aria-hidden="true" class="icon-sm"></i> Editar Asignaciones
+				</a>
+			</c:when>
 			<c:otherwise>
 				<span class="badge badge-read">HISTORIAL DE LECTURA</span>
 			</c:otherwise>
@@ -57,6 +63,14 @@
 			<input type="hidden" name="fecha" value="${fechaMostrada}">
 			<div class="planta-grid">
 				<c:forEach var="puesto" items="${puestos}">
+					<%-- Verificar si alguna puerta asignada a este puesto ya tiene resultado --%>
+					<c:set var="puestoTieneResultados" value="false" />
+					<c:forEach var="p" items="${puertasDelDia[puesto.id]}">
+						<c:if test="${puertasConResultado != null && puertasConResultado.contains(p.id)}">
+							<c:set var="puestoTieneResultados" value="true" />
+						</c:if>
+					</c:forEach>
+
 					<div class="card puesto-card">
 						<input type="hidden" name="puestosActivos" value="${puesto.id}">
 						<h3 class="puesto-title">Estación #${puesto.id} - ${puesto.nombre}</h3>
@@ -69,12 +83,17 @@
 							<select id="select-monster-${puesto.id}" class="form-select select-monster"
 									name="idMonster_${puesto.id}" data-puesto="${puesto.id}"
 									data-valor-anterior="${monstruosDelDia[puesto.id]}"
+									${puestoTieneResultados ? 'disabled' : ''}
 									onchange="actualizarMonstruos(this)">
 								<option value="">-- Seleccionar --</option>
 								<c:forEach var="monstruo" items="${monstruos}">
 									<option value="${monstruo.id}" ${monstruosDelDia[puesto.id] == monstruo.id ? 'selected' : ''}>${monstruo.nombre} (Legajo ${monstruo.legajo})</option>
 								</c:forEach>
 							</select>
+							<c:if test="${puestoTieneResultados}">
+								<input type="hidden" name="idMonster_${puesto.id}" value="${monstruosDelDia[puesto.id]}">
+								<p class="form-help">Este monstruo ya registró sustos hoy y no puede cambiarse.</p>
+							</c:if>
 							<div id="miedos-monster-${puesto.id}" class="miedos-monstruo" aria-live="polite" aria-atomic="true"></div>
 						</div>
 
@@ -86,12 +105,15 @@
 								<c:choose>
 									<c:when test="${not empty puertasDelDia[puesto.id]}">
 										<c:forEach var="p" items="${puertasDelDia[puesto.id]}">
-											<div class="puerta-wrapper">
-												<span class="puerta-badge">
+											<c:set var="tieneRes" value="${puertasConResultado != null && puertasConResultado.contains(p.id)}" />
+											<div class="puerta-wrapper" data-tiene-resultado="${tieneRes}">
+												<span class="puerta-badge" title="${tieneRes ? 'Puerta con resultado registrado (no se puede quitar)' : ''}">
 													<i data-lucide="door-closed" aria-hidden="true" class="icon-sm"></i> P#${p.numero}
-													<button type="button" class="btn-quitar-puerta" aria-label="Quitar puerta ${p.numero}" onclick="removerPuerta(this, '${puesto.id}')">&times;</button>
+													<c:if test="${!tieneRes}">
+														<button type="button" class="btn-quitar-puerta" aria-label="Quitar puerta ${p.numero}" onclick="removerPuerta(this, '${puesto.id}')">&times;</button>
+													</c:if>
 												</span>
-												<input type="hidden" name="puertas_${puesto.id}" value="${p.id}">
+												<input type="hidden" name="puertas_${puesto.id}" value="${p.id}" data-numero="${p.numero}" data-tiene-resultado="${tieneRes}">
 											</div>
 										</c:forEach>
 									</c:when>
@@ -338,13 +360,17 @@
 		actualizarResumen();
 	}
 
-	function htmlPuertaBadge(idPuesto, idPuerta, numero) {
-		return '<div class="puerta-wrapper">' +
-			'<span class="puerta-badge">' +
+	function htmlPuertaBadge(idPuesto, idPuerta, numero, bloqueada) {
+		var btnQuitar = bloqueada
+			? ''
+			: '<button type="button" class="btn-quitar-puerta" aria-label="Quitar puerta ' + numero + '" onclick="removerPuerta(this, \'' + idPuesto + '\')">&times;</button>';
+		var titleAttr = bloqueada ? ' title="Puerta con resultado registrado (no se puede quitar)"' : '';
+		return '<div class="puerta-wrapper" data-tiene-resultado="' + (bloqueada ? 'true' : 'false') + '">' +
+			'<span class="puerta-badge"' + titleAttr + '>' +
 				'<i data-lucide="door-closed" aria-hidden="true" class="icon-sm"></i> P#' + numero +
-				'<button type="button" class="btn-quitar-puerta" aria-label="Quitar puerta ' + numero + '" onclick="removerPuerta(this, \'' + idPuesto + '\')">&times;</button>' +
+				btnQuitar +
 			'</span>' +
-			'<input type="hidden" name="puertas_' + idPuesto + '" value="' + idPuerta + '">' +
+			'<input type="hidden" name="puertas_' + idPuesto + '" value="' + idPuerta + '" data-numero="' + numero + '" data-tiene-resultado="' + (bloqueada ? 'true' : 'false') + '">' +
 		'</div>';
 	}
 
@@ -373,6 +399,9 @@
 
 		var misPuertasInputs = document.querySelectorAll('input[name="puertas_' + idPuesto + '"]');
 		var misPuertasActuales = Array.from(misPuertasInputs).map(function (i) { return String(i.value); });
+		var misPuertasBloqueadas = Array.from(misPuertasInputs)
+			.filter(function (i) { return i.getAttribute('data-tiene-resultado') === 'true'; })
+			.map(function (i) { return String(i.value); });
 
 		var partes = [];
 		var mostradas = 0;
@@ -400,8 +429,13 @@
 				}
 			}
 
+			var esBloqueada = misPuertasBloqueadas.includes(idPuertaStr);
 			var isChecked = misPuertasActuales.includes(idPuertaStr) ? 'checked' : '';
-			var disabled = habilitada ? '' : 'disabled';
+			var disabled = (habilitada && !esBloqueada) ? '' : 'disabled';
+			if (esBloqueada) {
+				estadoTexto += ' (ya tiene resultado)';
+			}
+
 			var miedosTexto = p.nino ? (p.miedosTexto || 'Sin miedos cargados') : '-';
 			var chips = miedosTexto.split(', ').filter(Boolean).map(function (m) {
 				return '<span class="miedo-chip">' + m + '</span>';
@@ -409,7 +443,7 @@
 
 			partes.push(
 				'<label class="puerta-opcion ' + clase + '">' +
-					'<input type="checkbox" class="chk-modal-puerta" value="' + idPuertaStr + '" data-numero="' + p.numero + '" ' + isChecked + ' ' + disabled + '>' +
+					'<input type="checkbox" class="chk-modal-puerta" value="' + idPuertaStr + '" data-numero="' + p.numero + '" data-bloqueada="' + esBloqueada + '" ' + isChecked + ' ' + disabled + '>' +
 					'<div class="puerta-opcion-body">' +
 						'<div class="puerta-opcion-titulo"><strong>Puerta #' + p.numero + '</strong> &middot; <span class="' + estadoClase + '">' + estadoTexto + '</span></div>' +
 						'<div class="puerta-opcion-sub">Niño: ' + (p.nino || 'Sin asignar') + '</div>' +
@@ -474,7 +508,8 @@
 
 		var html = '';
 		checkboxes.forEach(function (chk) {
-			html += htmlPuertaBadge(idPuesto, chk.value, chk.getAttribute('data-numero'));
+			var bloqueada = chk.getAttribute('data-bloqueada') === 'true';
+			html += htmlPuertaBadge(idPuesto, chk.value, chk.getAttribute('data-numero'), bloqueada);
 		});
 
 		listaUI.innerHTML = html || '<span class="lista-vacia">Sin puertas asignadas...</span>';
@@ -485,7 +520,10 @@
 
 	function removerPuerta(botonCruz, idPuesto) {
 		var wrapper = botonCruz.closest('.puerta-wrapper');
-		if (wrapper) { wrapper.remove(); }
+		if (wrapper) {
+			if (wrapper.getAttribute('data-tiene-resultado') === 'true') { return; }
+			wrapper.remove();
+		}
 
 		var listaUI = document.getElementById('lista-puertas-' + idPuesto);
 		if (listaUI && listaUI.querySelectorAll('.puerta-wrapper').length === 0) {
@@ -555,7 +593,11 @@
 							if (data.huboIncompatibles) {
 								mostrarAdvertencia('Algunas puertas fueron omitidas por incompatibilidad de miedos.');
 							}
-							setTimeout(function () { window.location.reload(); }, 900);
+							var urlDestino = '<%= ctx %>/asignacion?fecha=${fechaMostrada}&success=true';
+							if (data.huboIncompatibles) {
+								urlDestino += '&compat=false';
+							}
+							setTimeout(function () { window.location.href = urlDestino; }, 700);
 						} else {
 							mostrarError(data.error || 'No se pudieron guardar las asignaciones.');
 							restaurarBotonConfirmar();

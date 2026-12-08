@@ -79,6 +79,7 @@ public class NinoServlet extends HttpServlet {
 	protected void doPut(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
 		ControllerNino cn = new ControllerNino();
 		InitResponse(response);
+		java.util.Map<String, String[]> body = util.ServletUtil.parseBody(request);
 
 		Integer id = ParseIdText(request, response);
 		if (id == null) { return; }
@@ -95,7 +96,7 @@ public class NinoServlet extends HttpServlet {
 			return;
 		}
 
-		java.util.Map<String, String[]> body = util.ServletUtil.parseBody(request);
+		
 		if (!Fill(body, response, n)) { return; }
 
 		if (!cn.PuertaDisponible(n.getPuerta().getId(), id)) {

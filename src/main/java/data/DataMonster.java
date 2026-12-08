@@ -56,9 +56,12 @@ public class DataMonster {
 			rs = stmt.executeQuery(
 				"select m.id, m.nombre, coalesce(sum(r.energia_generada), 0) as energia_total "
 				+ "from monster m "
+				+ "inner join usuario u on u.id_monster = m.id "
+				+ "inner join rol ro on ro.id = u.id_rol "
 				+ "left join puesto_asignado pa on pa.id_monster = m.id "
 				+ "left join puerta_asignada da on da.id_puesto_asignado = pa.id "
 				+ "left join resultado r on r.id_puerta_asignada = da.id "
+				+ "where ro.nombre = 'monstruo' "
 				+ "group by m.id, m.nombre "
 				+ "order by energia_total desc, m.nombre asc");
 			while (rs != null && rs.next()) {
@@ -93,8 +96,8 @@ public class DataMonster {
 				+ "count(res.id) as cantidad_sustos, "
 				+ "coalesce(avg(res.energia_generada), 0) as promedio_energia "
 				+ "from monster m "
-				+ "left join usuario u on u.id_monster = m.id "
-				+ "left join rol r on r.id = u.id_rol "
+				+ "inner join usuario u on u.id_monster = m.id "
+				+ "inner join rol r on r.id = u.id_rol "
 				+ "left join puesto_asignado pa on pa.id_monster = m.id "
 				+ "left join puerta_asignada da on da.id_puesto_asignado = pa.id "
 				+ "left join resultado res on res.id_puerta_asignada = da.id ");
@@ -104,6 +107,7 @@ public class DataMonster {
 			if (hasta != null) {
 				sql.append("and res.fecha < ? ");
 			}
+			sql.append("where r.nombre = 'monstruo' ");
 			sql.append("group by m.id, m.nombre, m.legajo, r.nombre ");
 			sql.append("order by ").append(ordenRanking(orderBy));
 

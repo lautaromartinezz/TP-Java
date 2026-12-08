@@ -147,6 +147,65 @@ public class DataPuertaAsignada {
 		}
 		return puertas;
 	}
+	public void eliminarPuertasSinResultado(int idPuestoAsignado, java.util.Set<Integer> puertasMantener) {
+		PreparedStatement pstmt = null;
+		try {
+			StringBuilder sql = new StringBuilder(
+				"DELETE FROM puerta_asignada " +
+				"WHERE id_puesto_asignado = ? " +
+				"AND id NOT IN (SELECT id_puerta_asignada FROM resultado) "
+			);
+			if (puertasMantener != null && !puertasMantener.isEmpty()) {
+				sql.append("AND id_puerta NOT IN (");
+				for (int i = 0; i < puertasMantener.size(); i++) {
+					sql.append(i == 0 ? "?" : ",?");
+				}
+				sql.append(")");
+			}
+			pstmt = DbConnector.getInstancia().getConn().prepareStatement(sql.toString());
+			int idx = 1;
+			pstmt.setInt(idx++, idPuestoAsignado);
+			if (puertasMantener != null) {
+				for (Integer idPuerta : puertasMantener) {
+					pstmt.setInt(idx++, idPuerta);
+				}
+			}
+			pstmt.executeUpdate();
+		} catch (SQLException e) {
+			AppLogger.error(DataPuertaAsignada.class, "Error al eliminar puertas sin resultado", e);
+		} finally {
+			try {
+				if (pstmt != null) pstmt.close();
+				DbConnector.getInstancia().releaseConn();
+			} catch (Exception e) {}
+		}
+	}
+
+
+	public boolean existePuertaEnPuesto(int idPuestoAsignado, int idPuerta) {
+		boolean existe = false;
+		PreparedStatement pstmt = null;
+		ResultSet rs = null;
+		try {
+			pstmt = DbConnector.getInstancia().getConn().prepareStatement(
+				"SELECT COUNT(*) AS total FROM puerta_asignada WHERE id_puesto_asignado = ? AND id_puerta = ?");
+			pstmt.setInt(1, idPuestoAsignado);
+			pstmt.setInt(2, idPuerta);
+			rs = pstmt.executeQuery();
+			if (rs.next()) {
+				existe = rs.getInt("total") > 0;
+			}
+		} catch (SQLException e) {
+			AppLogger.error(DataPuertaAsignada.class, "Error al verificar puerta asignada", e);
+		} finally {
+			try {
+				if (rs != null) rs.close();
+				if (pstmt != null) pstmt.close();
+				DbConnector.getInstancia().releaseConn();
+			} catch (Exception e) {}
+		}
+		return existe;
+	}
 	public boolean perteneceAMonstruo(int idPuertaAsignada, int idMonster) {
 	    boolean ok = false;
 	    PreparedStatement pstmt = null;

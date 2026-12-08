@@ -38,6 +38,29 @@ public class DataPuestoAsignado {
 		return pa;
 	}
 
+	public java.util.HashSet<Integer> getPuertasConResultadoDelDia(java.sql.Date fecha) {
+	    java.util.HashSet<Integer> ids = new java.util.HashSet<>();
+	    PreparedStatement pstmt = null;
+	    ResultSet rs = null;
+	    try {
+	        String query = "SELECT DISTINCT pua.id_puerta " +
+	                       "FROM resultado r " +
+	                       "INNER JOIN puerta_asignada pua ON r.id_puerta_asignada = pua.id " +
+	                       "INNER JOIN puesto_asignado pa ON pua.id_puesto_asignado = pa.id " +
+	                       "WHERE pa.fecha = ?";
+	        pstmt = DbConnector.getInstancia().getConn().prepareStatement(query);
+	        pstmt.setDate(1, fecha);
+	        rs = pstmt.executeQuery();
+	        while (rs.next()) {
+	            ids.add(rs.getInt("id_puerta"));
+	        }
+	    } catch (SQLException e) {
+	        AppLogger.error(DataPuestoAsignado.class, "Error al consultar puertas con resultado", e);
+	    } finally {
+	        try { if (rs != null) rs.close(); if (pstmt != null) pstmt.close(); DbConnector.getInstancia().releaseConn(); } catch (Exception e) {}
+	    }
+	    return ids;
+	}
 	public LinkedList<PuestoAsignado> GetAll() {
 		Statement stmt=null;
 		ResultSet rs=null;
@@ -260,8 +283,10 @@ public class DataPuestoAsignado {
 
 	public int UpdateMonstruo(PuestoAsignado pa) {
 		java.sql.PreparedStatement pstmtSelect = null;
+		java.sql.PreparedStatement pstmtCheckRes = null;
 		java.sql.PreparedStatement pstmtUpdate = null;
 		java.sql.ResultSet rs = null;
+		java.sql.ResultSet rsRes = null;
 		int idGuardado = 0;
 		try {
 			java.sql.Date fechaSql = new java.sql.Date(pa.getFecha().getTime());
@@ -279,22 +304,47 @@ public class DataPuestoAsignado {
 				pstmtSelect.close();
 
 				if (monsterAnterior != pa.getMonster().getId()) {
-					String sqlUpdate = "UPDATE puesto_asignado SET id_monster = ? WHERE id = ?";
-					pstmtUpdate = DbConnector.getInstancia().getConn().prepareStatement(sqlUpdate);
-					pstmtUpdate.setInt(1, pa.getMonster().getId());
-					pstmtUpdate.setInt(2, idGuardado);
-					pstmtUpdate.executeUpdate();
-					AppLogger.info(DataPuestoAsignado.class, "Puesto asignado actualizado: id=" + idGuardado + ", nuevoMonster=" + pa.getMonster().getId());
+					String sqlCheck = "SELECT COUNT(*) AS total "
+							+ "FROM resultado r "
+							+ "INNER JOIN puerta_asignada pua ON r.id_puerta_asignada = pua.id "
+							+ "WHERE pua.id_puesto_asignado = ?";
+					pstmtCheckRes = DbConnector.getInstancia().getConn().prepareStatement(sqlCheck);
+					pstmtCheckRes.setInt(1, idGuardado);
+					rsRes = pstmtCheckRes.executeQuery();
+					boolean yaTieneResultados = (rsRes != null && rsRes.next() && rsRes.getInt("total") > 0);
+					if (rsRes != null) rsRes.close();
+					pstmtCheckRes.close();
+
+					if (yaTieneResultados) {
+						AppLogger.warn(DataPuestoAsignado.class,
+								"No se puede cambiar el monstruo del puesto_asignado id=" + idGuardado + " porque ya tiene resultados.");
+					} else {
+						String sqlUpdate = "UPDATE puesto_asignado SET id_monster = ? WHERE id = ?";
+						pstmtUpdate = DbConnector.getInstancia().getConn().prepareStatement(sqlUpdate);
+						pstmtUpdate.setInt(1, pa.getMonster().getId());
+						pstmtUpdate.setInt(2, idGuardado);
+						pstmtUpdate.executeUpdate();
+						AppLogger.info(DataPuestoAsignado.class,
+								"Puesto asignado actualizado: id=" + idGuardado + ", nuevoMonster=" + pa.getMonster().getId());
+					}
 				}
 			}
 		} catch (java.sql.SQLException e) {
 			AppLogger.error(DataPuestoAsignado.class, "Error de base de datos al actualizar puesto asignado", e);
 		} finally {
-			try { if(rs!=null) rs.close(); if(pstmtSelect!=null) pstmtSelect.close(); if(pstmtUpdate!=null) pstmtUpdate.close(); DbConnector.getInstancia().releaseConn(); } catch(Exception e) { AppLogger.warn(DataPuestoAsignado.class, "Error al cerrar recurso JDBC", e); }
+			try {
+				if (rs != null) rs.close();
+				if (rsRes != null) rsRes.close();
+				if (pstmtSelect != null) pstmtSelect.close();
+				if (pstmtCheckRes != null) pstmtCheckRes.close();
+				if (pstmtUpdate != null) pstmtUpdate.close();
+				DbConnector.getInstancia().releaseConn();
+			} catch (Exception e) {
+				AppLogger.warn(DataPuestoAsignado.class, "Error al cerrar recurso JDBC", e);
+			}
 		}
 		return idGuardado;
 	}
-	
 	public void Update(PuestoAsignado pa) {
 		PreparedStatement pstmt=null;
 		try {
@@ -318,7 +368,34 @@ public class DataPuestoAsignado {
 			}
 		}
 	}
-	
+	public boolean tieneResultados(int idPuestoAsignado) {
+		boolean tiene = false;
+		PreparedStatement pstmt = null;
+		ResultSet rs = null;
+		try {
+			String query = "SELECT COUNT(*) AS total " +
+						   "FROM resultado r " +
+						   "INNER JOIN puerta_asignada pua ON r.id_puerta_asignada = pua.id " +
+						   "WHERE pua.id_puesto_asignado = ?";
+			pstmt = DbConnector.getInstancia().getConn().prepareStatement(query);
+			pstmt.setInt(1, idPuestoAsignado);
+			rs = pstmt.executeQuery();
+			if (rs.next()) {
+				tiene = rs.getInt("total") > 0;
+			}
+		} catch (SQLException e) {
+			AppLogger.error(DataPuestoAsignado.class, "Error al verificar resultados del puesto", e);
+		} finally {
+			try {
+				if (rs != null) rs.close();
+				if (pstmt != null) pstmt.close();
+				DbConnector.getInstancia().releaseConn();
+			} catch (Exception e) {
+				AppLogger.warn(DataPuestoAsignado.class, "Error al cerrar recurso JDBC", e);
+			}
+		}
+		return tiene;
+	}
 	public void Delete(int id) {
 		PreparedStatement pstmtResultados = null;
 		PreparedStatement pstmtPuertas = null;

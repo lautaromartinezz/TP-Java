@@ -51,6 +51,13 @@ public class ControllerPuestoAsignado {
 	public int contarMonstruosAsignadosHoy(java.sql.Date fecha) {
 		return dpa.contarMonstruosAsignadosHoy(fecha);
 	}
+	public java.util.HashSet<Integer> getPuertasConResultadoDelDia(java.sql.Date fecha) {
+		return dpa.getPuertasConResultadoDelDia(fecha);
+	}
+
+	public boolean tieneResultados(int idPuestoAsignado) {
+		return dpa.tieneResultados(idPuestoAsignado);
+	}
 
 	public java.util.LinkedList<PuestoAsignado> getAsignacionesHoy(java.sql.Date fecha, int limite) {
 		return dpa.getAsignacionesHoy(fecha, limite);

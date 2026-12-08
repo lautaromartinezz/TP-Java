@@ -136,6 +136,7 @@ public class MonsterServlet extends HttpServlet {
 	protected void doPut(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
 		ControllerMonster cm = new ControllerMonster();
 		InitResponse(response);
+		java.util.Map<String, String[]> body = util.ServletUtil.parseBody(request);
 
 		Integer id = ParseIdText(request, response);
 		if (id == null) { return; }
@@ -144,7 +145,7 @@ public class MonsterServlet extends HttpServlet {
 			response.getWriter().println("Parameter 'id' is required");
 			return;
 		}
-		java.util.Map<String, String[]> body = util.ServletUtil.parseBody(request);
+		
 		String name = util.ServletUtil.getParam(body, "nombre");
 		String password = util.ServletUtil.getParam(body, "password");
 		String rol = util.ServletUtil.getParam(body, "rol");
