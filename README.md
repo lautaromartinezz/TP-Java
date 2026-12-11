@@ -1,11 +1,28 @@
-# TP-Java
+# TP-Java — Sistema de Gestión de Planta (Monsters, Inc.)
 
-## Requisitos
+Aplicación web desarrollada en **Java 21 (Jakarta EE / Servlet API 6)** para la gestión operativa de la planta de sustos de **Monsters, Inc.** Permite administrar empleados (monstruos, operarios y administradores), niños, puertas, puestos físicos, la planificación diaria de asignaciones, el registro de energía recolectada y el ranking de rendimiento.
 
-- **JDK 21** — [Descargar Temurin JDK 21 x64 MSI](https://adoptium.net/temurin/releases/?version=21)
-- **Apache Tomcat 10.0** — Servidor de aplicaciones
+---
 
-## Docker Setup
+## Stack Tecnológico
+
+| Tecnología / Librería | Artefacto / Versión | Uso en el proyecto |
+| :--- | :--- | :--- |
+| **Java** | Temurin JDK 21 (`release 21`) | Lenguaje principal y compilación |
+| **Apache Tomcat** | `10.0+` (Servlet API `6.0.0`) | Servidor de aplicaciones y contenedor web (`.war`) |
+| **Apache Maven** | `maven-war-plugin 3.4.0` | Gestión de dependencias y empaquetado |
+| **JSTL** | `jakarta.servlet.jsp.jstl 3.0.1` | Renderizado dinámico en vistas JSP |
+| **MySQL / Percona** | `mysql-connector-j 9.3.0` | Persistencia relacional vía JDBC |
+| **JWT (`jjwt`)** | `io.jsonwebtoken 0.11.5` | Autenticación stateless mediante cookies `HttpOnly` |
+| **BCrypt (`jbcrypt`)** | `org.mindrot:jbcrypt 0.4` | Hashing y verificación segura de contraseñas |
+
+---
+
+## Requisitos e Instalación
+
+### 1. Base de Datos con Docker
+
+Levantar el contenedor de Percona Server / MySQL en el puerto `3307`:
 
 ```bash
 docker run --name javaDB \
@@ -19,132 +36,192 @@ docker run --name javaDB \
   -d percona/percona-server
 ```
 
-Luego ejecutar los archivos `.sql` de la carpeta `db/` para inicializar la base de datos.
+Luego, ejecutar los scripts de la carpeta `db/` en orden:
+1. `db/init.sql` — Creación de esquema, tablas y restricciones.
+2. `db/dump.sql` — Carga inicial de roles, usuarios, miedos y datos de prueba.
 
-## Configuración en Eclipse
+### 2. Configuración en Eclipse
 
-1. **Importar el proyecto:** `File > Import > Existing Maven Projects` y seleccionar la carpeta raíz.
-2. **Actualizar dependencias:** Click derecho sobre el proyecto `Maven > Update Project`.
+1. **Importar el proyecto:** `File > Import > Existing Maven Projects` y seleccionar la carpeta raíz `TP-Java`.
+2. **Actualizar dependencias:** Clic derecho sobre el proyecto > `Maven > Update Project`.
 3. **Configurar Tomcat 10:** `Window > Preferences > Server > Runtime Environments > Add > Apache Tomcat v10.0`.
-4. **Ejecutar:** Click derecho sobre el proyecto `Run As > Run on Server` y seleccionar Tomcat 10.
+4. **Ejecutar:** Clic derecho sobre el proyecto > `Run As > Run on Server` y seleccionar Tomcat 10.
 
-## Arquitectura
+---
 
-Aplicación web Java (Jakarta EE / Servlet API 6) empaquetada como `.war` y desplegada en Tomcat 10.
-Sigue una arquitectura en capas: la vista (JSP) se comunica con los `servlet`, estos con los
-`controller` (lógica de negocio) y estos últimos con la capa `data` (acceso a MySQL vía JDBC).
+## Arquitectura y Estructura del Proyecto
 
+El sistema sigue una **arquitectura en capas** empaquetada como `.war`:
+
+```text
+Vista (JSP) ──▶ AuthFilter (JWT / RBAC) ──▶ Servlet (HTTP) ──▶ Controller (Negocio) ──▶ Data (JDBC) ──▶ MySQL
 ```
-vista (JSP)  ->  servlet (HTTP)  ->  controller (negocio)  ->  data (JDBC)  ->  MySQL
-```
 
-### Estructura del proyecto
+### Estructura de Directorios
 
-```
+```text
 TP-Java/
-├── db/                          # Scripts SQL
-│   ├── init.sql                 # Creación de esquema y tablas
-│   └── dump.sql                 # Volcado de datos
+├── db/                          # Scripts SQL (init.sql, dump.sql)
 ├── src/main/java/
-│   ├── entities/                # Modelos de dominio (Monster, Puerta, Puesto, Resultado, ...)
-│   ├── data/                    # Capa de acceso a datos (JDBC + DbConnector)
-│   ├── controller/              # Lógica de negocio (una por entidad)
-│   ├── servlet/                 # Controladores HTTP (rutas de la app)
-│   └── util/                    # Utilidades (HtmlUtil: escape de HTML/JS)
+│   ├── entities/                # Entidades de dominio (Monster, Nino, Puerta, Puesto, Resultado, Rol, Usuario, Miedo)
+│   ├── dto/                     # Objetos de transferencia (AsignacionMonstruoDTO, MonsterRankingDTO)
+│   ├── data/                    # Capa de acceso a datos vía JDBC + DbConnector
+│   ├── controller/              # Lógica de negocio y validaciones por entidad
+│   ├── filter/                  # Filtro de autenticación y autorización por rol (AuthFilter)
+│   ├── servlet/                 # Controladores HTTP (@WebServlet)
+│   └── util/                    # Utilidades transversales (AppLogger, HtmlUtil, PasswordUtil, ServletUtil)
 ├── src/main/webapp/
 │   ├── css/app.css              # Estilos de la aplicación
 │   ├── index.jsp                # Punto de entrada (redirige a /dashboard)
-│   ├── monster/                 # Vistas de monstruos (list, form, ranking)
-│   ├── puerta/                  # Vistas de puertas (list, form)
-│   ├── puesto/                  # Vistas de puestos (list, form)
-│   ├── puerta-asignada/         # Vistas de puertas asignadas (list, form)
-│   ├── puesto-asignado/         # Vistas de puestos asignados (list, form)
-│   ├── resultado/               # Vistas de resultados (list, form)
-│   └── WEB-INF/                 # Recursos no accesibles directamente
-│       ├── dashboard.jsp        # Panel de control con métricas
+│   ├── login.jsp                # Formulario de inicio de sesión
+│   ├── asignacion/              # Planificación diaria de planta (planta.jsp)
+│   ├── miedo/                   # ABM de catálogo de miedos (list.jsp, form.jsp)
+│   ├── monster/                 # ABM de empleados, ranking (ranking.jsp) y asignaciones del monstruo
+│   ├── nino/                    # ABM de niños y sus miedos (list.jsp, form.jsp)
+│   ├── puerta/                  # ABM de puertas (list.jsp, form.jsp)
+│   ├── puesto/                  # ABM de puestos (list.jsp, form.jsp)
+│   ├── puerta-asignada/         # ABM de puertas asignadas (list.jsp, form.jsp)
+│   ├── puesto-asignado/         # ABM de puestos asignados (list.jsp, form.jsp)
+│   ├── resultado/               # ABM de resultados de energía (list.jsp, form.jsp)
+│   └── WEB-INF/                 # Recursos protegidos
+│       ├── dashboard-admin.jsp
+│       ├── dashboard-operario.jsp
+│       ├── dashboard-monstruo.jsp
 │       └── includes/            # Fragmentos compartidos (header, footer)
 └── pom.xml                      # Configuración Maven (dependencias y plugins)
 ```
 
-### Capas
+### Responsabilidad por Capa
 
-| Capa | Paquete / ruta | Responsabilidad |
-|------|----------------|-----------------|
-| Vista | `src/main/webapp/**/*.jsp` | Renderizado HTML de listados y formularios |
-| Servlet | `src/main/java/servlet` | Manejo de HTTP (doGet/doPost/doPut/doDelete) y ruteo |
-| Controller | `src/main/java/controller` | Lógica de negocio y validaciones |
-| Data | `src/main/java/data` | Acceso a datos con JDBC |
-| Entities | `src/main/java/entities` | Objetos de dominio |
-| Util | `src/main/java/util` | Helpers transversales (escape HTML/JS) |
+| Capa | Paquete / Ruta | Responsabilidad |
+| :--- | :--- | :--- |
+| **Vista** | `src/main/webapp/**/*.jsp` | Renderizado HTML de listados, formularios y dashboards por rol |
+| **Filter** | `src/main/java/filter` | Validación de cookie JWT y control de acceso basado en roles (`RBAC`) |
+| **Servlet** | `src/main/java/servlet` | Manejo de peticiones HTTP (`GET`, `POST`, `PUT`, `DELETE`), respuestas HTML/JSON y ruteo |
+| **Controller** | `src/main/java/controller` | Lógica de negocio y reglas de validación |
+| **Data** | `src/main/java/data` | Consultas SQL parametrizadas, agregaciones y borrado ordenado vía JDBC |
+| **Entities / DTO** | `src/main/java/{entities,dto}` | Modelos de dominio y objetos de proyección para vistas y reportes |
+| **Util** | `src/main/java/util` | Hashing BCrypt, escape XSS (`HtmlUtil`), parseo de requests y logging |
 
-### Modelo de datos
+---
 
-- **monster**: empleado de la planta (asustador, operario o admin). Todos tienen `legajo` autogenerado.
-- **rol**: catalogo de roles (`admin`, `operario`, `monstruo`) con el rango de legajos de cada uno.
-- **usuario**: credenciales de acceso. Se separa de `monster`; `username` es el legajo.
-- **miedo**: catalogo de temores.
-- **monster_miedo**: miedos que domina un empleado.
-- **puerta**: puerta fisica, puede estar libre.
-- **nino**: nino con `fecha_nacimiento` (obligatoria) y exactamente una puerta (`id_puerta` unico).
-- **nino_miedo**: miedos del nino.
-- **puesto**: lugar fisico donde se colocan las puertas.
-- **puesto_asignado**: monstruo asignado a un puesto en una fecha (un puesto y un monstruo por dia).
-- **puerta_asignada**: puerta colocada en un puesto asignado.
-- **resultado**: energia generada (0 a 1000) por una puerta asignada; un solo resultado por asignacion.
+## Seguridad, Autenticación y Roles
 
-Reglas de negocio:
+1. **Login (`POST /Login`):** Valida el `legajo` numérico y la contraseña contra `DataUsuario`. Las contraseñas se verifican con `BCrypt` (`PasswordUtil`), migrando automáticamente contraseñas heredadas en texto plano al primer inicio de sesión.
+2. **Sesión con JWT:** Tras autenticar, emite un token JWT firmado con HMAC-SHA (validez de **1 hora**) con los claims `idMonstruo` y `rol`, almacenado en una cookie `HttpOnly` llamada `jwt_token`.
+3. **Autorización (`AuthFilter`):** Intercepta todas las rutas (`/*`), excluye recursos públicos (`/login.jsp`, `/Login`, `/Logout`, `/index.jsp`, `/css/`, `/js/`, `/img/`) y restringe cada módulo según el rol:
 
-1. Un nino siempre tiene una puerta; una puerta puede no tener nino.
-2. Un monstruo y una puerta son compatibles si comparten al menos un miedo con el nino de esa puerta.
-3. La energia se carga manualmente entre 0 y 1000.
-4. Los legajos se generan automaticamente por rol (`admin` 1xx, `operario` 5xx, `monstruo` 1xxx).
+| Rol | Legajo | Rutas Habilitadas | Funcionalidades Principales |
+| :--- | :--- | :--- | :--- |
+| **`admin`** | `1xx` | Acceso total (`/*`) | ABM completo de todas las entidades, edición histórica de resultados, métricas de últimos 7 días, ocupación de planta y top 3 de asustadores. |
+| **`operario`** | `5xx` | `/dashboard`, `/asignacion`, `/puesto-asignado*`, `/puerta-asignada*`, `/monster?ranking=true` | Planificación diaria de puestos y puertas en planta, consulta de ranking y supervisión de ocupación del día. |
+| **`monstruo`** | `1xxx` | `/dashboard`, `/resultado*`, `/monster?ranking=true` | Consulta de puertas pendientes del día, historial de sustos, promedio propio vs. planta, ranking y carga rápida de energía (`0`–`1000`). |
 
-### Rutas HTTP
+---
 
-| Ruta | Entidad | Métodos |
-|------|---------|---------|
-| `/dashboard` | Panel de control (métricas) | GET |
-| `/monster` | Monstruos (+ ranking) | GET, POST, PUT, DELETE |
-| `/nino` | Ninos (+ puerta y miedos) | GET, POST, PUT, DELETE |
-| `/puerta` | Puertas | GET, POST, PUT, DELETE |
-| `/puesto` | Puestos | GET, POST, PUT, DELETE |
-| `/puesto-asignado` | Asignación monstruo → puesto | GET, POST, PUT, DELETE |
-| `/puerta-asignada` | Asignación puerta → puesto | GET, POST, PUT, DELETE |
-| `/resultado` | Resultados de energía | GET, POST, PUT, DELETE |
+## Modelo de Datos y Reglas de Negocio
 
-## TODO / Pendientes
+### Diagrama Entidad-Relación
 
-### Autenticación y Autorización
+```mermaid
+erDiagram
+    ROL ||--o{ USUARIO : "define rango"
+    MONSTER ||--|| USUARIO : "posee credenciales"
+    MONSTER ||--o{ MONSTER_MIEDO : "domina"
+    MIEDO ||--o{ MONSTER_MIEDO : "es dominado"
+    MIEDO ||--o{ NINO_MIEDO : "es padecido"
+    NINO ||--o{ NINO_MIEDO : "padece"
+    PUERTA ||--o| NINO : "pertenece a (1:1)"
+    MONSTER ||--o{ PUESTO_ASIGNADO : "trabaja en"
+    PUESTO ||--o{ PUESTO_ASIGNADO : "se asigna"
+    PUESTO_ASIGNADO ||--o{ PUERTA_ASIGNADA : "agrupa"
+    PUERTA ||--o{ PUERTA_ASIGNADA : "se coloca en"
+    PUERTA_ASIGNADA ||--o| RESULTADO : "genera"
 
-- [ ] Login/Logout con manejo de sesiones
-- [ ] Tabla `usuario` (username, password hasheada con bcrypt, rol)
-- [ ] `AuthFilter` para proteger rutas
-- [ ] Autorización por rol en cada servlet
-- [ ] Navegación según rol (mostrar/ocultar opciones del menú)
+    ROL {
+        int id PK
+        string nombre
+        int legajo_desde
+        int legajo_hasta
+    }
+    MONSTER {
+        int id PK
+        string nombre
+        int legajo UK
+    }
+    USUARIO {
+        int id PK
+        string username UK
+        string password
+        int id_rol FK
+        int id_monster FK
+    }
+    MIEDO {
+        int id PK
+        string nombre
+    }
+    PUERTA {
+        int id PK
+        string numero
+    }
+    NINO {
+        int id PK
+        string nombre
+        date fecha_nacimiento
+        int id_puerta FK,UK
+    }
+    PUESTO {
+        int id PK
+        string nombre
+        string descripcion
+        string ubicacion
+    }
+    PUESTO_ASIGNADO {
+        int id PK
+        date fecha
+        int id_monster FK
+        int id_puesto FK
+    }
+    PUERTA_ASIGNADA {
+        int id PK
+        int id_puesto_asignado FK
+        int id_puerta FK
+    }
+    RESULTADO {
+        int id PK
+        datetime fecha
+        int energia_generada
+        int id_puerta_asignada FK,UK
+    }
+```
 
-### Roles
+### DTOs Principales
+* **`AsignacionMonstruoDTO`:** Proyecta asignaciones y resultados combinados (`idAsignacion`, `idPuerta`, `numeroPuerta`, `nombreNino`, `nombrePuesto`, `nombreMonstruo`, `compatible`, `energiaGenerada`, `estado`, `fecha`, `fechaAsignacion`) para los tableros operativos e historiales.
+* **`MonsterRankingDTO`:** Agrupa estadísticas de rendimiento por asustador (`energiaTotal`, `cantidadSustos`, `promedioEnergia`) e incluye `getIniciales()` para avatares en la interfaz.
 
-- [ ] **Administrador** (super admin): acceso a todos los listados y ABM de todos los CRUDs
-- [ ] **Operador**: asigna monstruos a puestos (`puesto-asignado`) y puertas a puestos (`puerta-asignada`)
-- [ ] **Asustador**: ve únicamente sus propias asignaciones (puestos/puertas) y los rankings
+### Reglas de Negocio
+1. **Unicidad niño–puerta (1:1):** Todo niño tiene fecha de nacimiento obligatoria y exactamente una puerta libre asignada. Una puerta puede estar libre, pero no puede eliminarse si tiene un niño asociado.
+2. **Compatibilidad de miedos:** Un monstruo solo puede asignarse a una puerta si comparte **al menos un miedo** con el niño de esa puerta. En la carga masiva (`/asignacion`), las puertas incompatibles se omiten automáticamente.
+3. **Unicidad diaria en planta:** Un monstruo no puede cubrir más de un puesto en el mismo día, ni repetirse una misma puerta dentro de un mismo puesto asignado.
+4. **Edición restringida al día actual:** En `/asignacion`, fechas pasadas son de solo lectura; solo la fecha actual (`LocalDate.now()`) es editable. Si un puesto o puerta ya tiene resultados cargados, no se permite modificar su monstruo ni desvincular las puertas con energía registrada.
+5. **Carga y validación de energía:** La energía debe estar entre **0 y 1000**. Desde el perfil `monstruo`, el sistema valida que la puerta le pertenezca y corresponda al día en curso.
+6. **Legajos y claves automáticas:** Al crear un empleado, se autogenera el siguiente legajo disponible según el rango de su rol (`1xx`, `5xx`, `1xxx`) y se sugiere una contraseña aleatoria de 8 caracteres alfanuméricos.
 
-### Home / Landing
+---
 
-- [ ] Página de inicio real (hoy `index.jsp` solo redirige a `/dashboard`)
-- [ ] Bienvenida + resumen según el rol del usuario
+## Rutas HTTP (Servlets)
 
-### Modales para ABM
-
-- [ ] Modal de confirmación de borrado (reemplazar `confirm()` nativo)
-- [ ] Modales de alta/edición (hoy se usan páginas `form.jsp`)
-- [ ] Modal de feedback (éxito/error)
-
-### Casos de uso faltantes
-
-- [ ] Listado complejo: Resultados por rango de fechas
-- [ ] CU nivel resumen: ranking jerárquico de monstruos por energía (hoy el ranking es plano)
-- [ ] Listado simple de monstruos por energía generada (cubierto por el ranking)
-
-### Documentación de endpoints
-
-- [ ] Documentar cada servlet/ruta, método HTTP y parámetros
+| Ruta | Servlet | Métodos | Descripción |
+| :--- | :--- | :--- | :--- |
+| `/Login` | `LoginServlet` | `POST` | Autentica por legajo y contraseña, crea cookie `jwt_token` y redirige a `/dashboard`. |
+| `/Logout` | `LogoutServlet` | `GET` | Expira la cookie `jwt_token` y redirige a `/login.jsp`. |
+| `/dashboard` | `DashboardServlet` | `GET` | Renderiza métricas y accesos rápidos según el rol (`admin`, `operario`, `monstruo`). |
+| `/asignacion` | `AsignacionServlet` | `GET`, `POST` | Grilla operativa por fecha (`?fecha=`, `?editar=true`) y guardado masivo (HTML o JSON vía AJAX). |
+| `/monster` | `MonsterServlet` | `GET`, `POST`, `PUT`, `DELETE` | ABM de empleados y miedos. Con `?ranking=true` soporta ordenamiento (`sort`) y filtro por rango (`desde`, `hasta`). |
+| `/miedo` | `MiedoServlet` | `GET`, `POST`, `PUT`, `DELETE` | ABM del catálogo de miedos (soporta `_method=PUT/DELETE`). |
+| `/nino` | `NinoServlet` | `GET`, `POST`, `PUT`, `DELETE` | ABM de niños, asignación de puerta libre y selección de miedos. |
+| `/puerta` | `PuertaServlet` | `GET`, `POST`, `PUT`, `DELETE` | ABM de puertas físicas de la planta. |
+| `/puesto` | `PuestoServlet` | `GET`, `POST`, `PUT`, `DELETE` | ABM de puestos de susto. |
+| `/puesto-asignado` | `PuestoAsignadoServlet` | `GET`, `POST`, `PUT`, `DELETE` | ABM individual de asignaciones monstruo $\rightarrow$ puesto por fecha. |
+| `/puerta-asignada` | `PuertaAsignadaServlet` | `GET`, `POST`, `PUT`, `DELETE` | ABM individual de puertas vinculadas a un puesto asignado, validando compatibilidad. |
+| `/resultado` | `ResultadoServlet` | `GET`, `POST`, `PUT`, `DELETE` | Para `monstruo`: listado de asignaciones y carga rápida (`action=insert`). Para `admin`: gestión completa de resultados. |
