@@ -11,10 +11,11 @@
 
     <div style="display: flex; gap: 10px; align-items: center;">
       <label style="color: var(--color-text-2); font-weight: 500;">Filtrar por estado:</label>
-      <select id="filtroEstado" class="form-select" style="width: 200px;" onchange="filtrarAsignaciones()">
+      <select id="filtroEstado" class="form-select" style="width: 220px;" onchange="filtrarAsignaciones()">
         <option value="Todas">Mostrar Todas</option>
-        <option value="Pendiente">Solo Pendientes (No hechas)</option>
+        <option value="Pendiente">Solo Pendientes (Hoy)</option>
         <option value="Completado">Solo Completadas (Hechas)</option>
+        <option value="Expirada">Expiradas (Días anteriores)</option>
       </select>
     </div>
     <div style="display: flex; gap: 10px; align-items: center;">
@@ -36,34 +37,40 @@
           <th>Estado</th>
           <th>Nº Puerta</th>
           <th>Puesto</th>
+          <th>Fecha Asignación</th>
           <th>Fecha (Susto)</th>
           <th style="text-align: right;">Energía / Acción</th>
         </tr>
       </thead>
       <tbody>
         <c:forEach var="asig" items="${listaAsignaciones}">
+          <c:set var="esDeHoy" value="${asig.fechaAsignacion != null && asig.fechaAsignacion.toString() == hoyStr}" />
+          <c:set var="estadoFiltro" value="${asig.estado == 'Completado' ? 'Completado' : (esDeHoy ? 'Pendiente' : 'Expirada')}" />
+
           <tr class="fila-asignacion" 
-              data-estado="${asig.estado}" 
-              data-fecha="${not empty asig.fecha ? asig.fecha.time : 0}" 
+              data-estado="${estadoFiltro}" 
+              data-fecha="${not empty asig.fechaAsignacion ? asig.fechaAsignacion.time : 0}" 
               data-energia="${not empty asig.energiaGenerada ? asig.energiaGenerada : 0}">
             
-            <!-- Columna Estado (Píldora visual) -->
             <td>
               <c:choose>
                 <c:when test="${asig.estado == 'Completado'}">
                   <span style="background: rgba(0, 255, 102, 0.1); color: var(--color-accent); padding: 4px 8px; border-radius: 4px; font-size: 0.75rem; font-weight: 600;">COMPLETADA</span>
                 </c:when>
-                <c:otherwise>
+                <c:when test="${esDeHoy}">
                   <span style="background: rgba(255, 170, 0, 0.1); color: #ffaa00; padding: 4px 8px; border-radius: 4px; font-size: 0.75rem; font-weight: 600;">PENDIENTE</span>
+                </c:when>
+                <c:otherwise>
+                  <span style="background: rgba(255, 85, 85, 0.1); color: #ff5555; padding: 4px 8px; border-radius: 4px; font-size: 0.75rem; font-weight: 600;">EXPIRADA</span>
                 </c:otherwise>
               </c:choose>
             </td>
 
             <td style="color: var(--color-text); font-weight: 500;">${asig.numeroPuerta}</td>
             <td style="color: var(--color-text-2);">${asig.nombrePuesto}</td>
+            <td style="color: var(--color-text-2);">${not empty asig.fechaAsignacion ? asig.fechaAsignacion : '-'}</td>
             <td style="color: var(--color-text-2);">${not empty asig.fecha ? asig.fecha : '-'}</td>
             
-            <!-- Columna Energía / Botón Modal -->
             <td style="text-align: right;">
               <c:choose>
                 <c:when test="${asig.estado == 'Completado'}">
@@ -71,10 +78,13 @@
                     ${asig.energiaGenerada} kW
                   </span>
                 </c:when>
-                <c:otherwise>
+                <c:when test="${esDeHoy}">
                   <button type="button" onclick="abrirModalSusto('${asig.idAsignacion}', '${asig.numeroPuerta}')" class="btn btn-primary" style="padding: 4px 10px; font-size: 0.75rem;">
                     <i data-lucide="zap" class="icon-sm" style="margin-right: 4px;"></i> Cargar Susto
                   </button>
+                </c:when>
+                <c:otherwise>
+                  <span style="color: var(--color-text-2); font-size: 0.8rem; font-style: italic;">Fuera de fecha</span>
                 </c:otherwise>
               </c:choose>
             </td>
@@ -83,7 +93,7 @@
         </c:forEach>
         
         <c:if test="${empty listaAsignaciones}">
-          <tr><td colspan="5" class="empty-state">No tienes puertas asignadas actualmente.</td></tr>
+          <tr><td colspan="6" class="empty-state">No tienes puertas asignadas actualmente.</td></tr>
         </c:if>
       </tbody>
     </table>
@@ -118,9 +128,7 @@
   </div>
 </div>
 
-
 <script>
-  // Lógica del Filtro
   function filtrarAsignaciones() {
     const filtro = document.getElementById('filtroEstado').value;
     const filas = document.querySelectorAll('.fila-asignacion');
@@ -135,7 +143,6 @@
     });
   }
 
-  // Lógica del Modal
   function abrirModalSusto(idAsignacion, numeroPuerta) {
     document.getElementById('modal_id_asignacion').value = idAsignacion;
     document.getElementById('modal_txt_puerta').textContent = 'Puerta Nº ' + numeroPuerta;
@@ -147,31 +154,31 @@
   }
   
   function ordenarAsignaciones() {
-	    const criterio = document.getElementById('ordenTabla').value;
-	    const tbody = document.querySelector('#tablaAsignaciones tbody');
-	    const filas = Array.from(tbody.querySelectorAll('.fila-asignacion'));
+    const criterio = document.getElementById('ordenTabla').value;
+    const tbody = document.querySelector('#tablaAsignaciones tbody');
+    const filas = Array.from(tbody.querySelectorAll('.fila-asignacion'));
 
-	    filas.sort((a, b) => {
-	      const energiaA = parseInt(a.getAttribute('data-energia')) || 0;
-	      const energiaB = parseInt(b.getAttribute('data-energia')) || 0;
-	      
-	      const fechaA = parseInt(a.getAttribute('data-fecha')) || 0;
-	      const fechaB = parseInt(b.getAttribute('data-fecha')) || 0;
+    filas.sort((a, b) => {
+      const energiaA = parseInt(a.getAttribute('data-energia')) || 0;
+      const energiaB = parseInt(b.getAttribute('data-energia')) || 0;
+      
+      const fechaA = parseInt(a.getAttribute('data-fecha')) || 0;
+      const fechaB = parseInt(b.getAttribute('data-fecha')) || 0;
 
-	      switch(criterio) {
-	        case 'energiaDesc': return energiaB - energiaA; 
-	        case 'energiaAsc':  return energiaA - energiaB; 
-	        case 'fechaAsc':    return fechaA - fechaB;   
-	        case 'fechaDesc':   return fechaB - fechaA;    
-	        default:            return fechaB - fechaA;
-	      }
-	    });
-	    filas.forEach(fila => tbody.appendChild(fila));
-	  }
-	  document.addEventListener("DOMContentLoaded", function() {
-	    ordenarAsignaciones();
-	  });
+      switch(criterio) {
+        case 'energiaDesc': return energiaB - energiaA; 
+        case 'energiaAsc':  return energiaA - energiaB; 
+        case 'fechaAsc':    return fechaA - fechaB;   
+        case 'fechaDesc':   return fechaB - fechaA;    
+        default:            return fechaB - fechaA;
+      }
+    });
+    filas.forEach(fila => tbody.appendChild(fila));
+  }
+
+  document.addEventListener("DOMContentLoaded", function() {
+    ordenarAsignaciones();
+  });
 </script>
-
 
 <jsp:include page="/WEB-INF/includes/footer.jsp" />

@@ -79,9 +79,9 @@ public class DataPuertaAsignada {
 	    PreparedStatement stmt = null;
 	    ResultSet rs = null;
 	    try {
-	        // Usamos LEFT JOIN: trae todas las puertas asignadas, y si hay resultado, lo une.
 	        String query = "SELECT pa.id AS idAsignacion, p.numero AS numeroPuerta, " +
-	                       "pu.nombre AS nombrePuesto, n.nombre AS nombreNino, r.energia_generada, r.fecha " +
+	                       "pu.nombre AS nombrePuesto, n.nombre AS nombreNino, " +
+	                       "pas.fecha AS fechaAsignacion, r.energia_generada, r.fecha " +
 	                       "FROM puerta_asignada pa " +
 	                       "INNER JOIN puerta p ON pa.id_puerta = p.id " +
 	                       "LEFT JOIN nino n ON n.id_puerta = p.id " +
@@ -89,18 +89,19 @@ public class DataPuertaAsignada {
 	                       "INNER JOIN puesto pu ON pas.id_puesto = pu.id " +
 	                       "LEFT JOIN resultado r ON r.id_puerta_asignada = pa.id " +
 	                       "WHERE pas.id_monster = ? " +
-	                       "ORDER BY pa.id DESC";
+	                       "ORDER BY pas.fecha DESC, pa.id DESC";
 	        stmt = DbConnector.getInstancia().getConn().prepareStatement(query);
 	        stmt.setInt(1, idMonster);
 	        rs = stmt.executeQuery();
 	        
 	        while (rs.next()) {
 	            AsignacionMonstruoDTO dto = new AsignacionMonstruoDTO();
-            dto.setIdAsignacion(rs.getInt("idAsignacion"));
-            dto.setNumeroPuerta(rs.getString("numeroPuerta"));
-            dto.setNombreNino(rs.getString("nombreNino"));
-            dto.setNombrePuesto(rs.getString("nombrePuesto"));
-            if (rs.getObject("energia_generada") != null) {
+	            dto.setIdAsignacion(rs.getInt("idAsignacion"));
+	            dto.setNumeroPuerta(rs.getString("numeroPuerta"));
+	            dto.setNombreNino(rs.getString("nombreNino"));
+	            dto.setNombrePuesto(rs.getString("nombrePuesto"));
+	            dto.setFechaAsignacion(rs.getDate("fechaAsignacion"));
+	            if (rs.getObject("energia_generada") != null) {
 	                dto.setEnergiaGenerada(rs.getInt("energia_generada"));
 	                dto.setFecha(rs.getTimestamp("fecha"));
 	                dto.setEstado("Completado");
@@ -147,6 +148,7 @@ public class DataPuertaAsignada {
 		}
 		return puertas;
 	}
+
 	public void eliminarPuertasSinResultado(int idPuestoAsignado, java.util.Set<Integer> puertasMantener) {
 		PreparedStatement pstmt = null;
 		try {
@@ -181,7 +183,6 @@ public class DataPuertaAsignada {
 		}
 	}
 
-
 	public boolean existePuertaEnPuesto(int idPuestoAsignado, int idPuerta) {
 		boolean existe = false;
 		PreparedStatement pstmt = null;
@@ -206,6 +207,7 @@ public class DataPuertaAsignada {
 		}
 		return existe;
 	}
+
 	public boolean perteneceAMonstruo(int idPuertaAsignada, int idMonster) {
 	    boolean ok = false;
 	    PreparedStatement pstmt = null;
@@ -217,6 +219,26 @@ public class DataPuertaAsignada {
 	        pstmt = DbConnector.getInstancia().getConn().prepareStatement(query);
 	        pstmt.setInt(1, idPuertaAsignada);
 	        pstmt.setInt(2, idMonster);
+	        rs = pstmt.executeQuery();
+	        ok = rs.next();
+	    } catch (Exception e) {
+	        AppLogger.error(DataPuertaAsignada.class, "Error de base de datos", e);
+	    } finally {
+	        try { if(rs != null) rs.close(); if(pstmt != null) pstmt.close(); DbConnector.getInstancia().releaseConn(); } catch (Exception e) { AppLogger.warn(DataPuertaAsignada.class, "Error al cerrar recurso JDBC", e); }
+	    }
+	    return ok;
+	}
+
+	public boolean esAsignacionDeHoy(int idPuertaAsignada) {
+	    boolean ok = false;
+	    PreparedStatement pstmt = null;
+	    ResultSet rs = null;
+	    try {
+	        String query = "SELECT 1 FROM puerta_asignada pa " +
+	                       "INNER JOIN puesto_asignado pas ON pa.id_puesto_asignado = pas.id " +
+	                       "WHERE pa.id = ? AND pas.fecha = CURDATE()";
+	        pstmt = DbConnector.getInstancia().getConn().prepareStatement(query);
+	        pstmt.setInt(1, idPuertaAsignada);
 	        rs = pstmt.executeQuery();
 	        ok = rs.next();
 	    } catch (Exception e) {
@@ -240,6 +262,7 @@ public class DataPuertaAsignada {
 	        try { if(pstmt!=null) pstmt.close(); DbConnector.getInstancia().releaseConn(); } catch(Exception e) { AppLogger.warn(DataPuertaAsignada.class, "Error al cerrar recurso JDBC", e); }
 	    }
 	}
+
 	public int contarPuertasPendientes(int idMonster) {
 	    int cantidad = 0;
 	    PreparedStatement stmt = null;
@@ -248,7 +271,7 @@ public class DataPuertaAsignada {
 	        String query = "SELECT COUNT(*) AS total FROM puerta_asignada pa " +
 	                       "INNER JOIN puesto_asignado pas ON pa.id_puesto_asignado = pas.id " +
 	                       "LEFT JOIN resultado r ON r.id_puerta_asignada = pa.id " +
-	                       "WHERE pas.id_monster = ? AND r.id IS NULL";
+	                       "WHERE pas.id_monster = ? AND pas.fecha = CURDATE() AND r.id IS NULL";
 	        stmt = DbConnector.getInstancia().getConn().prepareStatement(query);
 	        stmt.setInt(1, idMonster);
 	        rs = stmt.executeQuery();
@@ -274,19 +297,19 @@ public class DataPuertaAsignada {
 	                       "INNER JOIN puesto_asignado pas ON pa.id_puesto_asignado = pas.id " +
 	                       "INNER JOIN puesto pu ON pas.id_puesto = pu.id " +
 	                       "LEFT JOIN resultado r ON r.id_puerta_asignada = pa.id " +
-	                       "WHERE pas.id_monster = ? AND r.id IS NULL " +
+	                       "WHERE pas.id_monster = ? AND pas.fecha = CURDATE() AND r.id IS NULL " +
 	                       "LIMIT 3";
 	        stmt = DbConnector.getInstancia().getConn().prepareStatement(query);
 	        stmt.setInt(1, idMonster);
 	        rs = stmt.executeQuery();
 	        while (rs.next()) {
 	            AsignacionMonstruoDTO dto = new AsignacionMonstruoDTO();
-            dto.setIdAsignacion(rs.getInt("idAsignacion"));
-            dto.setIdPuerta(rs.getInt("idPuerta"));
-            dto.setNumeroPuerta(rs.getString("numeroPuerta"));
-            dto.setNombreNino(rs.getString("nombreNino"));
-            dto.setNombrePuesto(rs.getString("nombrePuesto"));
-            dto.setEstado("Pendiente");
+	            dto.setIdAsignacion(rs.getInt("idAsignacion"));
+	            dto.setIdPuerta(rs.getInt("idPuerta"));
+	            dto.setNumeroPuerta(rs.getString("numeroPuerta"));
+	            dto.setNombreNino(rs.getString("nombreNino"));
+	            dto.setNombrePuesto(rs.getString("nombrePuesto"));
+	            dto.setEstado("Pendiente");
 	            lista.add(dto);
 	        }
 	    } catch (Exception e) {
@@ -296,6 +319,7 @@ public class DataPuertaAsignada {
 	    }
 	    return lista;
 	}
+
 	public int contarPuertasAsignadasHoy(java.sql.Date fecha) {
 		int total = 0;
 		PreparedStatement stmt = null;

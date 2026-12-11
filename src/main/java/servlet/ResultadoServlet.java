@@ -33,6 +33,7 @@ public class ResultadoServlet extends HttpServlet {
 			Integer idMonstruo = (Integer) request.getAttribute("idMonstruo");
 			ControllerPuertaAsignada cpa = new ControllerPuertaAsignada();
 			request.setAttribute("listaAsignaciones", cpa.getAllAsignaciones(idMonstruo));
+			request.setAttribute("hoyStr", java.time.LocalDate.now().toString()); // <-- AGREGADO
 			request.getRequestDispatcher("/monster/asignaciones-monstruo.jsp").forward(request, response);
 			return;
 		}
@@ -99,6 +100,12 @@ public class ResultadoServlet extends HttpServlet {
 					if (!cpa.perteneceAMonstruo(idPuertaAsignada, idMonstruo)) {
 						AppLogger.warn(ResultadoServlet.class, "Intento de registrar susto en puerta ajena: monstruo=" + idMonstruo + ", puertaAsignada=" + idPuertaAsignada);
 						response.sendError(HttpServletResponse.SC_FORBIDDEN, "No podes registrar sustos en puertas ajenas.");
+						return;
+					}
+					// <-- AGREGADO: Bloqueo si la asignación no es de hoy
+					if (!cpa.esAsignacionDeHoy(idPuertaAsignada)) {
+						AppLogger.warn(ResultadoServlet.class, "Intento de registrar susto fuera de fecha: monstruo=" + idMonstruo + ", puertaAsignada=" + idPuertaAsignada);
+						response.sendError(HttpServletResponse.SC_BAD_REQUEST, "Solo podes cargar resultados de asignaciones del dia de hoy.");
 						return;
 					}
 				}

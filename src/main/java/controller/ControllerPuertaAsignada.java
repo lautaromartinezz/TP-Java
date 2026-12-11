@@ -58,7 +58,9 @@ public class ControllerPuertaAsignada {
 	public void Add(PuertaAsignada da) {
 		dda.Add(da);
 	}
-	
+	public boolean esAsignacionDeHoy(int idPuertaAsignada) {
+		return dda.esAsignacionDeHoy(idPuertaAsignada);
+	}
 	public void Update(PuertaAsignada da) {
 		dda.Update(da);
 	}

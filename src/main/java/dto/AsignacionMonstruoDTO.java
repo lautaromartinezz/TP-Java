@@ -11,6 +11,7 @@ public class AsignacionMonstruoDTO {
     private Integer energiaGenerada; 
     private String estado; 
     private java.sql.Timestamp fecha;
+    private java.sql.Date fechaAsignacion;
 
     public int getIdAsignacion() { return idAsignacion; }
     public void setIdAsignacion(int idAsignacion) { this.idAsignacion = idAsignacion; }
@@ -20,8 +21,12 @@ public class AsignacionMonstruoDTO {
 
     public Boolean getCompatible() { return compatible; }
     public void setCompatible(Boolean compatible) { this.compatible = compatible; }
+
     public java.sql.Timestamp getFecha() { return fecha; }
     public void setFecha(java.sql.Timestamp fecha) { this.fecha = fecha; }
+
+    public java.sql.Date getFechaAsignacion() { return fechaAsignacion; }
+    public void setFechaAsignacion(java.sql.Date fechaAsignacion) { this.fechaAsignacion = fechaAsignacion; }
 
     public String getNumeroPuerta() { return numeroPuerta; }
     public void setNumeroPuerta(String numeroPuerta) { this.numeroPuerta = numeroPuerta; }
