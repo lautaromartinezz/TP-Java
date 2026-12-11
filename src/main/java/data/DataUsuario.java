@@ -6,6 +6,7 @@ import java.sql.SQLException;
 
 import entities.Usuario;
 import util.AppLogger;
+import util.PasswordUtil;
 
 public class DataUsuario {
 
@@ -31,16 +32,27 @@ public class DataUsuario {
 
 	public Usuario login(int legajo, String password) {
 		PreparedStatement pstmt = null;
+		PreparedStatement pstmtUpdate = null;
 		ResultSet rs = null;
 		Usuario usuario = null;
 		try {
 			pstmt = DbConnector.getInstancia().getConn().prepareStatement(
-				SELECT_BASE + "where m.legajo = ? and u.password = ?");
+				SELECT_BASE + "where m.legajo = ?");
 			pstmt.setInt(1, legajo);
-			pstmt.setString(2, password);
 			rs = pstmt.executeQuery();
 			if (rs != null && rs.next()) {
-				usuario = Map(rs);
+				String hashGuardado = rs.getString("password");
+
+				if (PasswordUtil.verify(password, hashGuardado)) {
+					usuario = Map(rs);
+				} else if (hashGuardado != null && !hashGuardado.startsWith("$2a$") && hashGuardado.equals(password)) {
+					usuario = Map(rs);
+					pstmtUpdate = DbConnector.getInstancia().getConn().prepareStatement(
+						"update usuario set password = ? where id = ?");
+					pstmtUpdate.setString(1, PasswordUtil.hash(password));
+					pstmtUpdate.setInt(2, usuario.getId());
+					pstmtUpdate.executeUpdate();
+				}
 			}
 		} catch (SQLException e) {
 			AppLogger.error(DataUsuario.class, "Error de base de datos", e);
@@ -48,6 +60,7 @@ public class DataUsuario {
 			try {
 				if (rs != null) rs.close();
 				if (pstmt != null) pstmt.close();
+				if (pstmtUpdate != null) pstmtUpdate.close();
 				DbConnector.getInstancia().releaseConn();
 			} catch (SQLException e) {
 				AppLogger.error(DataUsuario.class, "Error al cerrar recurso JDBC", e);
@@ -88,7 +101,7 @@ public class DataUsuario {
 			pstmt = DbConnector.getInstancia().getConn().prepareStatement(
 				"insert into usuario (username, password, id_rol, id_monster) values (?, ?, ?, ?)");
 			pstmt.setString(1, username);
-			pstmt.setString(2, password);
+			pstmt.setString(2, PasswordUtil.hash(password));
 			pstmt.setInt(3, idRol);
 			pstmt.setInt(4, idMonster);
 			pstmt.executeUpdate();
@@ -107,11 +120,18 @@ public class DataUsuario {
 	public void UpdateByMonster(int idMonster, String password, int idRol) {
 		PreparedStatement pstmt = null;
 		try {
-			pstmt = DbConnector.getInstancia().getConn().prepareStatement(
-				"update usuario set password = ?, id_rol = ? where id_monster = ?");
-			pstmt.setString(1, password);
-			pstmt.setInt(2, idRol);
-			pstmt.setInt(3, idMonster);
+			if (password != null && !password.trim().isEmpty()) {
+				pstmt = DbConnector.getInstancia().getConn().prepareStatement(
+					"update usuario set password = ?, id_rol = ? where id_monster = ?");
+				pstmt.setString(1, PasswordUtil.hash(password));
+				pstmt.setInt(2, idRol);
+				pstmt.setInt(3, idMonster);
+			} else {
+				pstmt = DbConnector.getInstancia().getConn().prepareStatement(
+					"update usuario set id_rol = ? where id_monster = ?");
+				pstmt.setInt(1, idRol);
+				pstmt.setInt(2, idMonster);
+			}
 			pstmt.executeUpdate();
 		} catch (SQLException e) {
 			AppLogger.error(DataUsuario.class, "Error de base de datos", e);

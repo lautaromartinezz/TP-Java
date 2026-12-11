@@ -9,10 +9,9 @@
 	boolean edit = monster != null && monster.getId() > 0;
 	String ctx = request.getContextPath();
 	String nombre = edit ? monster.getNombre() : "";
-	String passwordActual = (usuario != null) ? usuario.getPassword() : "";
 	String rolActual = (usuario != null) ? usuario.getRolNombre() : "";
 	String generatedPassword = (String) request.getAttribute("generatedPassword");
-	String passwordValue = generatedPassword != null ? generatedPassword : passwordActual;
+	String passwordValue = (!edit && generatedPassword != null) ? generatedPassword : "";
 %>
 <c:set var="rolActual" value="<%= rolActual %>" />
 <jsp:include page="/WEB-INF/includes/header.jsp" />
@@ -39,7 +38,8 @@
 				<label class="form-label" for="password">Contraseña</label>
 				<input class="form-input" type="text" id="password" name="password"
 				       value="<%= HtmlUtil.escapeHtml(passwordValue) %>"
-				       required style="font-family: monospace;">
+				       <%= edit ? "placeholder=\"Dejar vacío para mantener la actual\"" : "required" %>
+				       style="font-family: monospace;">
 			</div>
 
 			<div class="form-group" style="flex: 1;">

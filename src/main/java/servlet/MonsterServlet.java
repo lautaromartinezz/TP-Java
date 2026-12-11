@@ -150,7 +150,7 @@ public class MonsterServlet extends HttpServlet {
 		String password = util.ServletUtil.getParam(body, "password");
 		String rol = util.ServletUtil.getParam(body, "rol");
 
-		if (name == null || name.isEmpty() || password == null || password.isEmpty() || rol == null || rol.isEmpty()) {
+		if (name == null || name.isEmpty() || rol == null || rol.isEmpty()) {
 			response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
 			response.getWriter().println("Faltan campos obligatorios");
 			return;

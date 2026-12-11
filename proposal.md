@@ -33,7 +33,7 @@ Sistema de gestion de la empresa Monsters Inc. - Se registran los monstruos que 
 |ABMC|Monstruo, Puerta, Puesto, Resultado|
 |CU "Complejo"(nivel resumen)|ranking de monstruos de energía generada |
 |Listado complejo|Lista de resultados por fecha|
-|Nivel de acceso|Administrador, Asustador|
+|Nivel de acceso|Administrador, Asustador y Operario|
 
 ###### Requerimientos extra - AD
 |Requerimiento |Detalle/Listado de casos incluidos|
